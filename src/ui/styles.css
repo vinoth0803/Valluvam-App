@@ -287,6 +287,34 @@ h2 {
   padding: 12px 12px calc(24px + var(--safe-bottom));
   -webkit-overflow-scrolling: touch;
 }
+.chapter-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  margin: 0 0 12px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: #fff1cf;
+  color: var(--ink);
+  border: 2px solid var(--gold);
+  box-shadow: 0 3px 0 rgba(168, 101, 10, 0.3);
+}
+.chapter-name {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.chapter-name small {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.chapter-stars {
+  font-size: 14px;
+  white-space: nowrap;
+}
 .kcard {
   background: #fff;
   border: 2px solid #f0dfb5;
@@ -303,6 +331,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-bottom: 8px;
 }
 .knum {
   min-width: 40px;
@@ -316,14 +345,6 @@ h2 {
   justify-content: center;
   font-size: 16px;
 }
-.kchap {
-  font-weight: 800;
-  font-size: 16px;
-}
-.kchap-en {
-  font-size: 12px;
-  opacity: 0.65;
-}
 .lock {
   margin-left: auto;
   font-size: 20px;
@@ -332,7 +353,6 @@ h2 {
   font-size: 16px;
   font-weight: 700;
   color: #6b4520;
-  margin: 6px 0;
 }
 .klevels {
   display: flex;

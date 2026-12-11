@@ -1,0 +1,9 @@
+dist
+android
+node_modules
+package-lock.json
+test-results
+playwright-report
+coverage
+*.md
+index.html

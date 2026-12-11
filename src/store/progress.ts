@@ -6,7 +6,10 @@ import { KURALS } from '../data/kurals';
  * Local progress + settings, saved on the device (localStorage).
  * Works the same in the browser, the installed PWA and the Android WebView.
  */
-export interface Settings { sound: boolean; haptics: boolean }
+export interface Settings {
+  sound: boolean;
+  haptics: boolean;
+}
 export interface Progress {
   /** stars[kuralId][level] = 1..3 (best) */
   stars: Record<number, Partial<Record<LevelId, number>>>;
@@ -24,7 +27,9 @@ function load(): Progress {
       const p = JSON.parse(raw) as Partial<Progress>;
       return { ...empty, ...p, settings: { ...empty.settings, ...p.settings } };
     }
-  } catch { /* storage unavailable */ }
+  } catch {
+    /* storage unavailable */
+  }
   return empty;
 }
 
@@ -32,13 +37,22 @@ let state = load();
 const subs = new Set<() => void>();
 function set(next: Progress) {
   state = next;
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    /* ignore */
+  }
   subs.forEach((s) => s());
 }
 
 export const progress = {
   get: () => state,
-  subscribe(cb: () => void) { subs.add(cb); return () => { subs.delete(cb); }; },
+  subscribe(cb: () => void) {
+    subs.add(cb);
+    return () => {
+      subs.delete(cb);
+    };
+  },
 
   record(kuralId: number, level: LevelId, stars: number, score: number) {
     const k = { ...(state.stars[kuralId] || {}) };
@@ -52,7 +66,9 @@ export const progress = {
   setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
     set({ ...state, settings: { ...state.settings, [key]: value } });
   },
-  reset() { set({ ...empty, settings: state.settings }); },
+  reset() {
+    set({ ...empty, settings: state.settings });
+  },
 };
 
 export function useProgress() {

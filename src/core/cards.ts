@@ -35,7 +35,8 @@ export function cardTexture(text: string) {
   const c = document.createElement('canvas');
   let ctx = c.getContext('2d')!;
   ctx.font = FONT;
-  const w = Math.ceil(ctx.measureText(text).width) + 96, h = 150;
+  const w = Math.ceil(ctx.measureText(text).width) + 96,
+    h = 150;
   c.width = w;
   c.height = h;
   ctx = c.getContext('2d')!;
@@ -66,8 +67,12 @@ export function cardTexture(text: string) {
 
 export function createCard(scene: THREE.Scene, text: string, x: number, y: number, maxW: number): Card {
   const { tex, aspect } = cardTexture(text);
-  let w = CARD_H * aspect, h = CARD_H;
-  if (w > maxW) { h *= maxW / w; w = maxW; }
+  let w = CARD_H * aspect,
+    h = CARD_H;
+  if (w > maxW) {
+    h *= maxW / w;
+    w = maxW;
+  }
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }),

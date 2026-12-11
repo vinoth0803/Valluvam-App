@@ -2,7 +2,7 @@
   "name": "valluvam",
   "private": true,
   "version": "1.0.0",
-  "description": "VALLUVAM \u2013 Catch the Kural. A Thirukkural learning game (React + Three.js + PWA + Capacitor Android).",
+  "description": "VALLUVAM – Catch the Kural. A Thirukkural learning game (React + Three.js + PWA + Capacitor Android).",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -11,7 +11,13 @@
     "android:sync": "npm run build && npx cap sync android",
     "android:open": "npx cap open android",
     "android:run": "npm run build && npx cap run android",
-    "assets": "npx @capacitor/assets generate --iconBackgroundColor '#2a1a0c' --splashBackgroundColor '#2a1a0c'"
+    "assets": "npx @capacitor/assets generate --iconBackgroundColor '#2a1a0c' --splashBackgroundColor '#2a1a0c'",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:all": "vitest run && playwright test"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",
@@ -28,13 +34,23 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.1.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "@vitejs/plugin-react": "^6.3.1",
-    "typescript": "^7.0.2",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.75.0",
     "vite": "^8.4.2",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=24"

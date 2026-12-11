@@ -28,7 +28,9 @@ export class GameEngine {
   private spawnTopPx = 150;
 
   private kural: Kural | null = null;
-  get currentKural() { return this.kural; }
+  get currentKural() {
+    return this.kural;
+  }
   private words: string[] = [];
   private outsiders: string[] = [];
   private level: LevelConfig = LEVELS[1];
@@ -42,7 +44,10 @@ export class GameEngine {
   private timers: number[] = [];
   private cb: EngineCallbacks = {};
 
-  constructor(private canvas: HTMLCanvasElement, private container: HTMLElement) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private container: HTMLElement,
+  ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -70,12 +75,19 @@ export class GameEngine {
 
   /* ---------------- public API ---------------- */
 
-  setCallbacks(cb: EngineCallbacks) { this.cb = cb; }
+  setCallbacks(cb: EngineCallbacks) {
+    this.cb = cb;
+  }
 
   /** pixel distance from the container top to the bottom of the Kural panel */
-  setSpawnTop(px: number) { this.spawnTopPx = px; this.layout(); }
+  setSpawnTop(px: number) {
+    this.spawnTopPx = px;
+    this.layout();
+  }
 
-  get state(): GameSnapshot { return { ...this.snap }; }
+  get state(): GameSnapshot {
+    return { ...this.snap };
+  }
 
   start(kural: Kural, levelId: LevelId) {
     this.clearTimers();
@@ -109,7 +121,12 @@ export class GameEngine {
   /** back to the menu: mascot idles, no words */
   toIdle() {
     this.clearTimers();
-    this.cards.forEach((c) => { if (c.state === 'fall') { c.state = 'fade'; c.t = 0; } });
+    this.cards.forEach((c) => {
+      if (c.state === 'fall') {
+        c.state = 'fade';
+        c.t = 0;
+      }
+    });
     this.snap = { status: 'idle', idx: 0, lives: MAX_LIVES, score: 0, mistakes: 0 };
     this.kural = null;
     this.emit();
@@ -129,7 +146,8 @@ export class GameEngine {
   /* ---------------- layout ---------------- */
 
   private layout() {
-    const w = this.container.clientWidth || 1, h = this.container.clientHeight || 1;
+    const w = this.container.clientWidth || 1,
+      h = this.container.clientHeight || 1;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -145,11 +163,21 @@ export class GameEngine {
   private onDown = (e: PointerEvent) => {
     this.dragging = true;
     this.aimAt(e.clientX);
-    try { this.canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    try {
+      this.canvas.setPointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
   };
-  private onMove = (e: PointerEvent) => { if (this.dragging || e.pointerType === 'mouse') this.aimAt(e.clientX); };
-  private onUp = () => { this.dragging = false; };
-  private onKey = (e: KeyboardEvent) => { this.keys[e.key] = e.type === 'keydown'; };
+  private onMove = (e: PointerEvent) => {
+    if (this.dragging || e.pointerType === 'mouse') this.aimAt(e.clientX);
+  };
+  private onUp = () => {
+    this.dragging = false;
+  };
+  private onKey = (e: KeyboardEvent) => {
+    this.keys[e.key] = e.type === 'keydown';
+  };
 
   private bindInput() {
     this.canvas.addEventListener('pointerdown', this.onDown);
@@ -170,22 +198,30 @@ export class GameEngine {
 
   private aimAt(clientX: number) {
     const r = this.container.getBoundingClientRect();
-    this.mascot.aim(((clientX - r.left) / r.width * 2 - 1) * this.W / 2);
+    this.mascot.aim(((((clientX - r.left) / r.width) * 2 - 1) * this.W) / 2);
     this.markMoved();
   }
   private markMoved() {
-    if (!this.moved && this.snap.status === 'play') { this.moved = true; this.cb.onFirstMove?.(); }
+    if (!this.moved && this.snap.status === 'play') {
+      this.moved = true;
+      this.cb.onFirstMove?.();
+    }
   }
 
   /* ---------------- rules ---------------- */
 
-  private emit() { this.cb.onState?.({ ...this.snap }); }
+  private emit() {
+    this.cb.onState?.({ ...this.snap });
+  }
 
   private pickX(w: number) {
-    const lo = -this.W / 2 + w / 2 + 0.1, hi = this.W / 2 - w / 2 - 0.1;
+    const lo = -this.W / 2 + w / 2 + 0.1,
+      hi = this.W / 2 - w / 2 - 0.1;
     for (let i = 0; i < 14; i++) {
       const x = lo + Math.random() * Math.max(0, hi - lo);
-      const free = this.cards.every((o) => o.state !== 'fall' || o.y < this.spawnY - 2.2 || Math.abs(o.x - x) > (o.w + w) / 2 + 0.2);
+      const free = this.cards.every(
+        (o) => o.state !== 'fall' || o.y < this.spawnY - 2.2 || Math.abs(o.x - x) > (o.w + w) / 2 + 0.2,
+      );
       if (free) return x;
     }
     return null;
@@ -241,7 +277,10 @@ export class GameEngine {
       if (s.lives <= 0) {
         s.status = 'over';
         this.emit();
-        this.later(() => { sfx.over(); this.cb.onGameOver?.({ ...this.snap }); }, 900);
+        this.later(() => {
+          sfx.over();
+          this.cb.onGameOver?.({ ...this.snap });
+        }, 900);
       } else this.emit();
     }
   }
@@ -250,31 +289,54 @@ export class GameEngine {
     const s = this.snap;
     s.status = 'done';
     s.score += SCORE.complete + (s.mistakes === 0 ? SCORE.perfect : 0);
-    this.cards.forEach((c) => { if (c.state === 'fall') { c.state = 'fade'; c.t = 0; } });
+    this.cards.forEach((c) => {
+      if (c.state === 'fall') {
+        c.state = 'fade';
+        c.t = 0;
+      }
+    });
     this.emit();
     this.later(() => {
       this.mascot.celebrate();
       sfx.win();
-      this.particles.burst(this.mascot.x, this.mascot.catchY, 50, [0xff5d5d, 0xffd34d, 0x4fc36b, 0x4aa8ff, 0xc27aff], 5);
+      this.particles.burst(
+        this.mascot.x,
+        this.mascot.catchY,
+        50,
+        [0xff5d5d, 0xffd34d, 0x4fc36b, 0x4aa8ff, 0xc27aff],
+        5,
+      );
     }, 350);
     this.later(() => this.cb.onComplete?.({ ...this.snap }), 2100);
   }
 
   /* ---------------- loop ---------------- */
 
-  private later(fn: () => void, ms: number) { this.timers.push(window.setTimeout(fn, ms)); }
-  private clearTimers() { this.timers.forEach(clearTimeout); this.timers = []; }
-  private clearCards() { this.cards.forEach((c) => disposeCard(this.scene, c)); this.cards = []; }
+  private later(fn: () => void, ms: number) {
+    this.timers.push(window.setTimeout(fn, ms));
+  }
+  private clearTimers() {
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
+  }
+  private clearCards() {
+    this.cards.forEach((c) => disposeCard(this.scene, c));
+    this.cards = [];
+  }
 
   private loop = (now?: number) => {
     this.raf = requestAnimationFrame(this.loop);
     this.timer.update(now);
-    const dt = Math.min(this.timer.getDelta(), 0.05), t = this.timer.getElapsed();
+    const dt = Math.min(this.timer.getDelta(), 0.05),
+      t = this.timer.getElapsed();
     const paused = this.snap.status === 'paused';
 
     if (!paused) {
       const dir = (this.keys.ArrowRight || this.keys.d ? 1 : 0) - (this.keys.ArrowLeft || this.keys.a ? 1 : 0);
-      if (dir) { this.mascot.aim(this.mascot.tx + dir * 9 * dt); this.markMoved(); }
+      if (dir) {
+        this.mascot.aim(this.mascot.tx + dir * 9 * dt);
+        this.markMoved();
+      }
 
       if (this.snap.status === 'play') {
         this.sinceNeed += dt;
@@ -288,11 +350,15 @@ export class GameEngine {
       this.particles.update(dt);
     }
 
-    let near: Card | null = null, nd = 1e9;
+    let near: Card | null = null,
+      nd = 1e9;
     for (const c of this.cards) {
       if (c.state !== 'fall') continue;
       const d = Math.hypot(c.x - this.mascot.x, c.y - this.mascot.catchY);
-      if (d < nd) { nd = d; near = c; }
+      if (d < nd) {
+        nd = d;
+        near = c;
+      }
     }
     this.mascot.update(paused ? 0 : dt, t, near);
 
@@ -303,16 +369,29 @@ export class GameEngine {
   };
 
   private updateCards(dt: number, t: number) {
-    const speed = this.level.speed, topY = this.mascot.catchY, playing = this.snap.status === 'play';
+    const speed = this.level.speed,
+      topY = this.mascot.catchY,
+      playing = this.snap.status === 'play';
     for (let i = this.cards.length - 1; i >= 0; i--) {
-      const c = this.cards[i], m = c.mesh;
+      const c = this.cards[i],
+        m = c.mesh;
       c.t += dt;
       if (c.state === 'fall' || c.state === 'missed') {
         c.y -= speed * dt;
         m.rotation.z = Math.sin(t * 2 + c.phase) * 0.06;
         const bottom = c.y - c.h / 2;
-        if (c.state === 'fall' && playing && bottom <= topY && bottom > topY - 0.7 && Math.abs(c.x - this.mascot.x) < c.w / 2 + 0.45) this.catchCard(c);
-        else if (c.state === 'fall' && bottom <= topY - 0.7) { c.state = 'missed'; c.t = 0; }
+        if (
+          c.state === 'fall' &&
+          playing &&
+          bottom <= topY &&
+          bottom > topY - 0.7 &&
+          Math.abs(c.x - this.mascot.x) < c.w / 2 + 0.45
+        )
+          this.catchCard(c);
+        else if (c.state === 'fall' && bottom <= topY - 0.7) {
+          c.state = 'missed';
+          c.t = 0;
+        }
         if (c.state === 'missed') m.material.opacity = Math.max(0, 1 - c.t * 2.5);
       } else if (c.state === 'caught') {
         const p = Math.min(1, c.t / 0.35);

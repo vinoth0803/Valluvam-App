@@ -13,9 +13,17 @@ export const isNative = Capacitor.isNativePlatform();
 export const platform = Capacitor.getPlatform(); // 'android' | 'ios' | 'web'
 
 let hapticsOn = true;
-export function setHapticsEnabled(on: boolean) { hapticsOn = on; }
+export function setHapticsEnabled(on: boolean) {
+  hapticsOn = on;
+}
 
-const vibrate = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* ignore */ } };
+const vibrate = (p: number | number[]) => {
+  try {
+    navigator.vibrate?.(p);
+  } catch {
+    /* ignore */
+  }
+};
 
 export const haptic = {
   light() {
@@ -41,7 +49,9 @@ export async function initNative() {
     await StatusBar.setOverlaysWebView({ overlay: false });
     await StatusBar.setStyle({ style: Style.Dark });
     await StatusBar.setBackgroundColor({ color: '#2a1a0c' });
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 export async function hideSplash() {
@@ -54,13 +64,19 @@ export async function hideSplash() {
  */
 export function onBackButton(handler: () => boolean): () => void {
   if (!isNative) return () => {};
-  const p = CapApp.addListener('backButton', () => { if (!handler()) CapApp.exitApp(); });
-  return () => { p.then((h) => h.remove()); };
+  const p = CapApp.addListener('backButton', () => {
+    if (!handler()) CapApp.exitApp();
+  });
+  return () => {
+    p.then((h) => h.remove());
+  };
 }
 
 /** App goes to background / comes back (also covers browser tab switching) */
 export function onAppPause(cb: () => void): () => void {
-  const vis = () => { if (document.hidden) cb(); };
+  const vis = () => {
+    if (document.hidden) cb();
+  };
   document.addEventListener('visibilitychange', vis);
   const p = isNative ? CapApp.addListener('pause', cb) : null;
   return () => {

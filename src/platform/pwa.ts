@@ -21,17 +21,24 @@ export async function initPWA() {
     deferred = e as BeforeInstallPromptEvent;
     notify();
   });
-  window.addEventListener('appinstalled', () => { deferred = null; notify(); });
+  window.addEventListener('appinstalled', () => {
+    deferred = null;
+    notify();
+  });
   try {
     const { registerSW } = await import('virtual:pwa-register');
     registerSW({ immediate: true });
-  } catch { /* SW not allowed here (e.g. sandboxed preview) — game still works */ }
+  } catch {
+    /* SW not allowed here (e.g. sandboxed preview) — game still works */
+  }
 }
 
 export function onInstallAvailable(cb: (can: boolean) => void) {
   listeners.add(cb);
   cb(!!deferred);
-  return () => { listeners.delete(cb); };
+  return () => {
+    listeners.delete(cb);
+  };
 }
 
 export async function promptInstall() {

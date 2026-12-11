@@ -53,7 +53,10 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
       },
       onGameOver: () => setOverlay('over'),
     });
-    return () => { engine.setCallbacks({}); engine.toIdle(); };
+    return () => {
+      engine.setCallbacks({});
+      engine.toIdle();
+    };
   }, [engine, kural.id, level]);
 
   // (Re)start a run
@@ -75,8 +78,16 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
     return () => ro.disconnect();
   }, [engine]);
 
-  const pause = () => { if (engine.state.status === 'play') { engine.pause(); setOverlay('pause'); } };
-  const resume = () => { engine.resume(); setOverlay(null); };
+  const pause = () => {
+    if (engine.state.status === 'play') {
+      engine.pause();
+      setOverlay('pause');
+    }
+  };
+  const resume = () => {
+    engine.resume();
+    setOverlay(null);
+  };
 
   // Auto-pause when the app goes to background / tab hidden
   useEffect(() => onAppPause(pause), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -97,16 +108,24 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
     <div className="game">
       <Hud lives={snap.lives} score={snap.score} level={L} onPause={pause} />
       <KuralPanel ref={panel} kural={kural} idx={snap.idx} hidden={hidden} playing={snap.status === 'play'} />
-      <div className="hint" style={{ opacity: hint && snap.status === 'play' ? 1 : 0 }}>← Drag to move Valluvar →</div>
+      <div className="hint" style={{ opacity: hint && snap.status === 'play' ? 1 : 0 }}>
+        ← Drag to move Valluvar →
+      </div>
 
       {overlay === 'pause' && (
         <Modal>
           <h2>Paused</h2>
-          <p className="tag">குறள் {kural.id} · Level {level}</p>
+          <p className="tag">
+            குறள் {kural.id} · Level {level}
+          </p>
           <button onClick={resume}>Resume ▶</button>
           <div>
-            <button className="ghost" onClick={() => setRun((r) => r + 1)}>Restart</button>
-            <button className="ghost" onClick={onExit}>Map</button>
+            <button className="ghost" onClick={() => setRun((r) => r + 1)}>
+              Restart
+            </button>
+            <button className="ghost" onClick={onExit}>
+              Map
+            </button>
           </div>
         </Modal>
       )}
@@ -117,7 +136,9 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
           <h2>Out of palm leaves!</h2>
           <p className="body">Look at the Kural on top and try again. Order matters!</p>
           <button onClick={() => setRun((r) => r + 1)}>Try again</button>
-          <button className="ghost" onClick={onExit}>Map</button>
+          <button className="ghost" onClick={onExit}>
+            Map
+          </button>
         </Modal>
       )}
 
@@ -128,20 +149,41 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
           <div className="tag">
             Kural complete · Level {level} · {result.score} pts{perfect ? ` (perfect +${SCORE.perfect})` : ''}
           </div>
-          <div className="kfull">{kural.lines[0].join(' ')}<br />{kural.lines[1].join(' ')}</div>
-          <div className="mean"><div className="t">பொருள் · Tamil meaning</div>{kural.ta}</div>
-          <div className="mean"><div className="t">English meaning</div>{kural.en}</div>
-          <div className="mean"><div className="t">In real life</div>{kural.life}</div>
+          <div className="kfull">
+            {kural.lines[0].join(' ')}
+            <br />
+            {kural.lines[1].join(' ')}
+          </div>
+          <div className="mean">
+            <div className="t">பொருள் · Tamil meaning</div>
+            {kural.ta}
+          </div>
+          <div className="mean">
+            <div className="t">English meaning</div>
+            {kural.en}
+          </div>
+          <div className="mean">
+            <div className="t">In real life</div>
+            {kural.life}
+          </div>
           {level < 3 ? (
-            <button onClick={() => onGo(kuralIndex, (level + 1) as LevelId)}>Level {level + 1} · {LEVELS[(level + 1) as LevelId].name} ▶</button>
+            <button onClick={() => onGo(kuralIndex, (level + 1) as LevelId)}>
+              Level {level + 1} · {LEVELS[(level + 1) as LevelId].name} ▶
+            </button>
           ) : nextKural !== null ? (
             <button onClick={() => onGo(nextKural, 1)}>Next Kural ▶</button>
           ) : (
-            <p className="body"><b>You mastered every Kural here! 🎉</b></p>
+            <p className="body">
+              <b>You mastered every Kural here! 🎉</b>
+            </p>
           )}
           <div>
-            <button className="ghost" onClick={() => setRun((r) => r + 1)}>Replay</button>
-            <button className="ghost" onClick={onExit}>Map</button>
+            <button className="ghost" onClick={() => setRun((r) => r + 1)}>
+              Replay
+            </button>
+            <button className="ghost" onClick={onExit}>
+              Map
+            </button>
           </div>
           {!kural.verified && <div className="small">Draft content · to be verified</div>}
         </Modal>

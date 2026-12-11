@@ -13,7 +13,9 @@ export const KuralPanel = forwardRef<HTMLDivElement, Props>(function KuralPanel(
   let i = 0;
   return (
     <div className="kural" ref={ref}>
-      <div className="label">குறள் {kural.id} · {kural.chapter}</div>
+      <div className="label">
+        குறள் {kural.id} · {kural.chapter}
+      </div>
       {kural.lines.map((line, li) => (
         <div className="line" key={li}>
           {line.map((w) => {
@@ -22,7 +24,11 @@ export const KuralPanel = forwardRef<HTMLDivElement, Props>(function KuralPanel(
             if (n < idx) cls.push('lit');
             else if (hidden.has(n)) cls.push('hidden');
             if (n === idx && playing) cls.push('next');
-            return <span key={n} className={cls.join(' ')}>{w}</span>;
+            return (
+              <span key={n} className={cls.join(' ')}>
+                {w}
+              </span>
+            );
           })}
         </div>
       ))}

@@ -10,7 +10,10 @@ export function Stage({ onReady }: { onReady: (e: GameEngine | null) => void }) 
     const engine = new GameEngine(canvas.current!, wrap.current!);
     onReady(engine);
     if (import.meta.env.DEV) (window as unknown as { __engine: GameEngine }).__engine = engine; // for automated play-tests
-    return () => { engine.dispose(); onReady(null); };
+    return () => {
+      engine.dispose();
+      onReady(null);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

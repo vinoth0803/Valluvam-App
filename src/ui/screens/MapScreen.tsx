@@ -5,14 +5,25 @@ import { KURALS } from '../../data/kurals';
 import { useBackHandler } from '../../platform/back';
 import { isKuralUnlocked, isLevelUnlocked, starsOf, totalStars, useProgress } from '../../store/progress';
 
-export function MapScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (kuralIndex: number, level: LevelId) => void }) {
+export function MapScreen({
+  onBack,
+  onPlay,
+}: {
+  onBack: () => void;
+  onPlay: (kuralIndex: number, level: LevelId) => void;
+}) {
   const p = useProgress();
-  useBackHandler(() => { onBack(); return true; });
+  useBackHandler(() => {
+    onBack();
+    return true;
+  });
 
   return (
     <div className="map">
       <header>
-        <button className="ghost icon" onClick={onBack} aria-label="Back">←</button>
+        <button className="ghost icon" onClick={onBack} aria-label="Back">
+          ←
+        </button>
         <h2>குறள் பயணம்</h2>
         <div className="pill">⭐ {totalStars(p)}</div>
       </header>
@@ -39,10 +50,16 @@ export function MapScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (kur
                       key={l}
                       className="lv"
                       disabled={!lvOpen}
-                      onClick={() => { sfx.unlock(); sfx.tap(); onPlay(i, l); }}
+                      onClick={() => {
+                        sfx.unlock();
+                        sfx.tap();
+                        onPlay(i, l);
+                      }}
                     >
                       <b>{LEVELS[l].ta}</b>
-                      <span>{l} · {LEVELS[l].name}</span>
+                      <span>
+                        {l} · {LEVELS[l].name}
+                      </span>
                       <span className="lvstars">{lvOpen ? '★'.repeat(s) + '☆'.repeat(3 - s) : '🔒'}</span>
                     </button>
                   );

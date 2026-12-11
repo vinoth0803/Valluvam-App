@@ -14,10 +14,14 @@ export class Particles {
 
   burst(x: number, y: number, n: number, colors: number[], up = 4) {
     for (let i = 0; i < n; i++) {
-      const m = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, toneMapped: false }));
+      const m = new THREE.Mesh(
+        this.geo,
+        new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, toneMapped: false }),
+      );
       m.position.set(x, y, 1.2);
       this.scene.add(m);
-      const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 2.5;
+      const a = Math.random() * Math.PI * 2,
+        s = 1.5 + Math.random() * 2.5;
       this.list.push({ m, vx: Math.cos(a) * s, vy: Math.abs(Math.sin(a)) * s + up, life: 0.9 + Math.random() * 0.5 });
     }
   }
@@ -41,7 +45,10 @@ export class Particles {
   }
 
   clear() {
-    for (const p of this.list) { this.scene.remove(p.m); p.m.material.dispose(); }
+    for (const p of this.list) {
+      this.scene.remove(p.m);
+      p.m.material.dispose();
+    }
     this.list = [];
   }
 }

@@ -17,6 +17,8 @@ export function useBackHandler(fn: () => boolean) {
   useEffect(() => {
     const h = () => ref.current();
     stack.push(h);
-    return () => { stack.splice(stack.indexOf(h), 1); };
+    return () => {
+      stack.splice(stack.indexOf(h), 1);
+    };
   }, []);
 }

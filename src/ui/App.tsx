@@ -10,10 +10,7 @@ import { HomeScreen } from './screens/HomeScreen';
 import { MapScreen } from './screens/MapScreen';
 import { GameScreen } from './screens/GameScreen';
 
-export type Route =
-  | { name: 'home' }
-  | { name: 'map' }
-  | { name: 'game'; kuralIndex: number; level: LevelId };
+export type Route = { name: 'home' } | { name: 'map' } | { name: 'game'; kuralIndex: number; level: LevelId };
 
 /** Layer 2 — React UI. Screens + HUD on top of the always-running 3D stage. */
 export default function App() {
@@ -22,7 +19,10 @@ export default function App() {
   const [route, setRoute] = useState<Route>({ name: 'home' });
   const { settings } = useProgress();
 
-  useEffect(() => { setSoundEnabled(settings.sound); setHapticsEnabled(settings.haptics); }, [settings]);
+  useEffect(() => {
+    setSoundEnabled(settings.sound);
+    setHapticsEnabled(settings.haptics);
+  }, [settings]);
   useEffect(() => initBackButton(), []);
 
   // Tamil fonts must be ready before word tiles are drawn onto canvas textures
@@ -33,7 +33,10 @@ export default function App() {
     ]);
     Promise.race([fonts, new Promise((r) => setTimeout(r, 2500))])
       .catch(() => {})
-      .finally(() => { setReady(true); hideSplash(); });
+      .finally(() => {
+        setReady(true);
+        hideSplash();
+      });
   }, []);
 
   return (

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Mascot } from './mascot';
+import type { MascotBase } from './mascotBase';
 import { Particles } from './particles';
 import { CARD_H, cardTexture, createCard, disposeCard, type Card } from './cards';
 import { sfx } from './audio';
@@ -25,7 +26,8 @@ export class GameEngine {
   private reducedMotion = false;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-  private mascot: Mascot;
+  private mascot: MascotBase;
+  private disposed = false;
   private particles: Particles;
   private cards: Card[] = [];
   private timer = new THREE.Timer();
@@ -81,6 +83,7 @@ export class GameEngine {
     window.addEventListener('keyup', this.onKey);
     this.layout();
     this.loop();
+    this.loadModel(`${import.meta.env.BASE_URL}models/valluvar.glb`);
   }
 
   /* ---------------- quality ---------------- */
@@ -110,18 +113,31 @@ export class GameEngine {
     this.renderer.setPixelRatio(profile.pixelRatio);
     if (profile.detail !== this.detail) {
       this.detail = profile.detail;
-      this.rebuildMascot();
+      // the segment count only matters for the procedural mascot
+      if (this.mascot instanceof Mascot) this.replaceMascot(new Mascot(this.scene, { detail: this.detail }));
     }
     this.canvas.dataset.quality = tier;
     this.layout();
   }
 
-  private rebuildMascot() {
-    const { x, tx } = this.mascot;
+  /** swap in the rigged model if there is one; otherwise the procedural mascot stays */
+  private async loadModel(url: string) {
+    try {
+      const { GltfMascot } = await import('./gltfMascot');
+      const model = await GltfMascot.load(this.scene, url);
+      if (this.disposed) model.dispose();
+      else this.replaceMascot(model);
+    } catch {
+      /* no model yet, or it cannot be read */
+    }
+  }
+
+  private replaceMascot(next: MascotBase) {
+    next.x = this.mascot.x;
+    next.tx = this.mascot.tx;
     this.mascot.dispose();
-    this.mascot = new Mascot(this.scene, { detail: this.detail });
-    this.mascot.x = x;
-    this.mascot.tx = tx;
+    this.mascot = next;
+    this.layout();
   }
 
   setQuality(quality: Quality) {
@@ -204,6 +220,7 @@ export class GameEngine {
   }
 
   dispose() {
+    this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.clearTimers();
     this.ro.disconnect();

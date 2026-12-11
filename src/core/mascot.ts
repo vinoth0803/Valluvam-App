@@ -1,9 +1,8 @@
 import * as THREE from 'three';
+import { MascotBase } from './mascotBase';
 
 /**
- * Chibi Valluvar — procedural stand-in.
- * To swap in a rigged GLB later, keep this class's public API
- * (x, tx, happy(), oops(), celebrate(), update()) and replace the build() body.
+ * Chibi Valluvar — procedural mascot, used when there is no GLB model (see gltfMascot.ts).
  */
 const lerp = THREE.MathUtils.lerp;
 const clamp = THREE.MathUtils.clamp;
@@ -24,8 +23,7 @@ interface Arm {
   pivot: THREE.Group;
 }
 
-export class Mascot {
-  readonly root = new THREE.Group();
+export class Mascot extends MascotBase {
   private body = new THREE.Group();
   private head = new THREE.Group();
   private armR!: Arm;
@@ -37,40 +35,16 @@ export class Mascot {
   private browR!: THREE.Mesh;
   private mouth!: THREE.Mesh;
   private sweat!: THREE.Mesh;
-  private shadow: THREE.Mesh;
-
-  x = 0;
-  tx = 0;
-  private vx = 0;
-  private happyT = 0;
-  private oopsT = 0;
-  private celT = 0;
   private blinkT = 2.5;
   private blinkD = 0;
   private walk = 0;
-  private xLimit = 1;
-  private baseY = 0;
-
-  /** height of the "catch line" above the feet, in world units */
-  static readonly CATCH_HEIGHT = 2.05;
-
   private detail: number;
 
-  constructor(
-    private scene: THREE.Scene,
-    { scale = 0.8, detail = 1 }: { scale?: number; detail?: number } = {},
-  ) {
+  constructor(scene: THREE.Scene, { scale = 0.8, detail = 1 }: { scale?: number; detail?: number } = {}) {
+    super(scene, scale);
     this.detail = detail;
-    this.root.scale.setScalar(scale);
     this.root.add(this.body);
-    scene.add(this.root);
     this.build();
-    this.shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.75, 32),
-      new THREE.MeshBasicMaterial({ color: 0x5a3a10, transparent: true, opacity: 0.22 }),
-    );
-    this.shadow.scale.set(1, 0.22, 1);
-    scene.add(this.shadow);
   }
 
   private build() {
@@ -189,56 +163,8 @@ export class Mascot {
     this.sweat.visible = false;
   }
 
-  /** remove from the scene and free GPU memory */
-  dispose() {
-    for (const object of [this.root, this.shadow]) {
-      this.scene.remove(object);
-      object.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        o.geometry.dispose();
-        (o.material as THREE.Material).dispose();
-      });
-    }
-  }
-
-  setGround(baseY: number, xLimit: number) {
-    this.baseY = baseY;
-    this.xLimit = xLimit;
-    this.root.position.y = baseY;
-    this.shadow.position.set(this.x, baseY + 0.02, -0.3);
-    this.x = clamp(this.x, -xLimit, xLimit);
-    this.tx = clamp(this.tx, -xLimit, xLimit);
-  }
-
-  get limit() {
-    return this.xLimit;
-  }
-  get catchY() {
-    return this.baseY + Mascot.CATCH_HEIGHT;
-  }
-
-  aim(worldX: number) {
-    this.tx = clamp(worldX, -this.xLimit, this.xLimit);
-  }
-  happy() {
-    this.happyT = 0.6;
-  }
-  oops() {
-    this.oopsT = 0.8;
-  }
-  celebrate() {
-    this.celT = 1.5;
-  }
-  reset() {
-    this.happyT = this.oopsT = this.celT = 0;
-  }
-
   update(dt: number, t: number, look: { x: number } | null) {
-    const want = clamp((this.tx - this.x) * 12, -10, 10);
-    this.vx += (want - this.vx) * Math.min(1, dt * 14);
-    this.x = clamp(this.x + this.vx * dt, -this.xLimit, this.xLimit);
-    this.root.position.x = this.x;
-    this.shadow.position.x = this.x;
+    this.move(dt);
     const sp = Math.abs(this.vx);
 
     let y = Math.sin(t * 3) * 0.025,

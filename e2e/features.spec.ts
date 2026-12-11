@@ -95,3 +95,48 @@ test('graphics quality can be chosen and survives a reload', async ({ page }) =>
   await page.reload();
   await expect(page.getByRole('button', { name: 'High', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
+
+/** the smallest valid GLB: one empty node, no clips */
+function tinyGlb() {
+  const gltf = { asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name: 'root' }] };
+  let json = JSON.stringify(gltf);
+  json = json.padEnd(Math.ceil(json.length / 4) * 4, ' ');
+  const header = Buffer.alloc(20);
+  header.write('glTF', 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(20 + json.length, 8);
+  header.writeUInt32LE(json.length, 12);
+  header.write('JSON', 16);
+  return Buffer.concat([header, Buffer.from(json)]);
+}
+
+const mascotType = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { __engine: { mascot: object } }).__engine.mascot.constructor.name as string,
+  );
+
+test('a GLB model replaces the mascot when present', async ({ page }) => {
+  await page.route('**/models/valluvar.glb', (r) => r.fulfill({ body: tinyGlb(), contentType: 'model/gltf-binary' }));
+  await openMaster(page);
+  await expect.poll(() => mascotType(page)).toContain('GltfMascot');
+});
+
+test('the procedural mascot stays when the model cannot be loaded', async ({ page }) => {
+  const asked = page.waitForResponse('**/models/valluvar.glb');
+  await page.route('**/models/valluvar.glb', (r) => r.fulfill({ status: 404, body: 'not found' }));
+  await openMaster(page);
+  await asked;
+  await expect(page.getByRole('button', { name: /Play/ })).toBeVisible();
+  expect(await mascotType(page)).toBe('Mascot');
+});
+
+test('reduced motion thins out particles and stops pop animations', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openMaster(page);
+  await expect(page.getByRole('button', { name: /Play/ })).toBeVisible();
+  const density = await page.evaluate(
+    () => (window as unknown as { __engine: { particles: { density: number } } }).__engine.particles.density,
+  );
+  expect(density).toBeLessThan(1);
+  await expect(page.locator('.home-card')).toHaveCSS('animation-name', 'none');
+});

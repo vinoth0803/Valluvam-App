@@ -70,6 +70,32 @@ Also replace `public/icons/*.png` (PWA icons).
 
 ---
 
+## Mascot model
+
+The game ships with a procedural Valluvar. To replace it, add `public/models/valluvar.glb`; no code change is needed.
+If the file is missing or cannot be loaded, the procedural mascot is used.
+
+| Requirement | Value |
+|---|---|
+| Format | glTF binary (`.glb`), textures embedded, no Draco / Meshopt / KTX2 compression |
+| Origin | between the feet, on the ground |
+| Facing | +Z (towards the camera), +Y up |
+| Height | about **2.9 units** including the top knot; the game scales it by 0.8 |
+| Catch line | falling words are caught 2.05 world units (about 2.55 model units) above the feet |
+| Size | keep it small for low-end phones: aim for under 1 MB and 10k triangles |
+
+Animation clips (names are not case sensitive):
+
+| Clip | Plays | Length |
+|---|---|---|
+| `idle` | standing still (loops) | any |
+| `walk` | moving (loops) | any |
+| `happy` | correct word | stretched to 0.6 s |
+| `oops` | wrong word | stretched to 0.8 s |
+| `celebrate` | Kural complete | stretched to 1.5 s |
+
+A missing clip falls back to `idle`. The **Graphics: Low** setting does not simplify a GLB model.
+
 ## Adding Kurals
 Edit `src/data/kurals.ts`. Each entry has line 1 (4 words), line 2 (3 words), a Tamil meaning, an English meaning and a "real life" line. The map, unlocking and stars all update automatically.
 
@@ -82,7 +108,7 @@ Edit `src/data/kurals.ts`. Each entry has line 1 (4 words), line 2 (3 words), a 
 Stars are saved on the device (`localStorage`, key `valluvam:v1`). A Kural unlocks after Level 1 of the previous one is cleared. Level 2/3 unlock in order.
 
 ## Next steps (suggested)
-- Swap the procedural mascot for the rigged Valluvar GLB (keep the `Mascot` class API)
+- Commission the rigged Valluvar GLB (see "Mascot model")
 - Audio narration of each Kural (Tamil voice) on the result screen
 - Supabase sync for leaderboards / club-wise competitions
 - More Adhikarams; chapter-based map sections

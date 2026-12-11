@@ -6,14 +6,24 @@ import { hideSplash, onReducedMotion, setHapticsEnabled } from '../platform/nati
 import { initBackButton } from '../platform/back';
 import { useProgress } from '../store/progress';
 import { PwaToast } from './components/PwaToast';
+import { chapterOf, paalOfChapter } from '../data/kurals';
 import { Stage } from './components/Stage';
 import { AboutScreen } from './screens/AboutScreen';
 import { HomeScreen } from './screens/HomeScreen';
-import { MapScreen } from './screens/MapScreen';
+import { MapScreen, type MapPlace } from './screens/MapScreen';
 import { GameScreen } from './screens/GameScreen';
 
 export type Route =
-  { name: 'home' } | { name: 'map' } | { name: 'about' } | { name: 'game'; kuralIndex: number; level: LevelId };
+  | { name: 'home' }
+  | ({ name: 'map' } & MapPlace)
+  | { name: 'about' }
+  | { name: 'game'; kuralIndex: number; level: LevelId };
+
+/** the chapter of a Kural, with that Kural selected */
+function mapAt(kural: number): Route {
+  const chapter = chapterOf(kural);
+  return { name: 'map', paal: paalOfChapter(chapter).number, chapter, kural };
+}
 
 /** Layer 2 — React UI. Screens + HUD on top of the always-running 3D stage. */
 export default function App() {
@@ -56,6 +66,8 @@ export default function App() {
         <AboutScreen onBack={() => setRoute({ name: 'home' })} />
       ) : route.name === 'map' ? (
         <MapScreen
+          place={route}
+          onMove={(place) => setRoute({ name: 'map', ...place })}
           onBack={() => setRoute({ name: 'home' })}
           onPlay={(kuralIndex, level) => setRoute({ name: 'game', kuralIndex, level })}
         />
@@ -65,7 +77,8 @@ export default function App() {
           engine={engine}
           kuralIndex={route.kuralIndex}
           level={route.level}
-          onExit={() => setRoute({ name: 'map' })}
+          // back on the map, show the Kural just played
+          onExit={() => setRoute(mapAt(route.kuralIndex + 1))}
           onGo={(kuralIndex, level) => setRoute({ name: 'game', kuralIndex, level })}
         />
       )}

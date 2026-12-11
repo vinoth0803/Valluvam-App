@@ -129,10 +129,18 @@ Also replace `public/icons/*.png` (PWA icons).
 
 ---
 
-## Mascot model
+## Mascot
 
-The game ships with a procedural Valluvar. To replace it, add `public/models/valluvar.glb`; no code change is needed.
-If the file is missing or cannot be loaded, the procedural mascot is used.
+The game uses the first of these that loads:
+
+1. `public/models/valluvar.glb`, a rigged 3D model (see below);
+2. `public/mascot/valluvar.webp`, the Valluvar picture, animated in code;
+3. a built-in Valluvar made of simple shapes.
+
+To change the picture, replace `assets/mascot-source/valluvar.png` (full body, transparent background) and run
+`python scripts/make_mascot.py` (needs Pillow).
+
+### 3D model (optional)
 
 | Requirement | Value |
 |---|---|
@@ -155,14 +163,28 @@ Animation clips (names are not case sensitive):
 
 A missing clip falls back to `idle`. The **Graphics: Low** setting does not simplify a GLB model.
 
-## Adding Kurals
-Edit `src/data/kurals.json`. Each entry has `id`, `chapter`, `chapterEn`, `lines` (4 words, then 3 words), `ta`,
-`en`, `life` and `verified`. The file is checked when the app loads and by `npm test`, with a message for each
-problem. Keep Kurals of the same Adhikaram together: file order is unlock order. The map, unlocking and stars
-update automatically.
+## Content
 
-⚠️ All 8 included Kurals are marked `verified: false`. **Get a Tamil teacher to check the word splits and
-meanings** (see `CONTENT_REVIEW.md`) before a public release, then set `verified: true`.
+| File in `src/data/` | Holds |
+|---|---|
+| `corpus.json` | the text of all 1,330 Kurals (generated) |
+| `chapters.json` | the 3 Paals, 9 Iyals and 133 Adhikarams (generated) |
+| `kurals.json` | hand-written entries with meanings; each overrides its Kural |
+
+To give a Kural a meaning or mark it checked, add it to `kurals.json` with `id`, `chapter`, `chapterEn`, `lines`,
+`ta`, `en`, `life` and `verified`. To fix the text of a Kural that has no meaning yet, edit its line in
+`corpus.json`. The files are checked when the app loads and by `npm test`.
+
+To rebuild the generated files, download the datasets named at the top of `scripts/import-kurals.mjs` and run
+`node scripts/import-kurals.mjs <folder>`. This overwrites hand edits in `corpus.json`.
+
+**Sources:** Kural text from
+[ashwingopalsamy/thirukkural-tamil-dataset](https://github.com/ashwingopalsamy/thirukkural-tamil-dataset) (CC0-1.0);
+cross-check and chapter names from [tk120404/thirukkural](https://github.com/tk120404/thirukkural) (Apache-2.0,
+see `THIRD_PARTY_NOTICES.md`). No commentary is included. `CONTENT_DIFFERENCES.md` lists where the two disagree.
+
+⚠️ Only the 8 entries in `kurals.json` have meanings, and **nothing is verified yet**. Get a Tamil teacher to check
+(see `CONTENT_REVIEW.md`) before a public release.
 
 ## Narration
 **Read aloud** appears on the result screen when `public/audio/kural-{id}.mp3` exists, or when the device has an
@@ -181,11 +203,11 @@ and thins out particles.
 
 ## Progress
 Stars, 💎 badges and settings are saved on the device (`localStorage`, key `valluvam:v1`). New fields get
-defaults, so progress from earlier versions still loads. A Kural unlocks after Level 1 of the previous one is
-cleared. Levels 2 and 3 unlock in order. A 💎 is a Level 3 run with no mistakes and no peek.
+defaults, so progress from earlier versions still loads. Every Adhikaram is open; inside one, a Kural unlocks after Level 1 of the one before it
+is cleared. Levels 2 and 3 unlock in order. A 💎 is a Level 3 run with no mistakes and no peek.
 
 ## Next steps (suggested)
 - Commission the rigged Valluvar GLB (see "Mascot model")
 - Record Tamil narration for each Kural (see "Narration")
 - Supabase sync for leaderboards / club-wise competitions
-- More Adhikarams; chapter-based map sections
+- Meanings for the remaining 1,322 Kurals, from a source whose permission is confirmed

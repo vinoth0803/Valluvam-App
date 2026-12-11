@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { autoPlay } from './bot';
+import { openKural } from './journey';
 
 /** Start with Kural 1 Levels 1 and 2 cleared, so Master is open. */
 async function openMaster(page: Page) {
@@ -14,7 +15,7 @@ async function openMaster(page: Page) {
 
 test('the language toggle changes labels, keeps saved progress and is remembered', async ({ page }) => {
   await openMaster(page);
-  await expect(page.getByText('⭐ 6 /')).toBeVisible();
+  await expect(page.getByText('⭐ 6')).toBeVisible();
 
   await page.getByRole('button', { name: 'தமிழ்' }).click();
   await expect(page.getByRole('button', { name: 'விளையாடு ▶' })).toBeVisible();
@@ -26,8 +27,8 @@ test('the language toggle changes labels, keeps saved progress and is remembered
 
 test('Master: one peek per run shows the whole Kural for 2 seconds', async ({ page }) => {
   await openMaster(page);
-  await page.getByRole('button', { name: /Play/ }).click();
-  await page.locator('.kcard').first().locator('.lv').nth(2).click();
+  await openKural(page, 1);
+  await page.locator('.kcard .lv').nth(2).click();
 
   const peek = page.getByRole('button', { name: /Peek/ });
   await expect(page.locator('.w.hidden')).toHaveCount(7);
@@ -40,8 +41,8 @@ test('Master: one peek per run shows the whole Kural for 2 seconds', async ({ pa
 
 test('a needed word that falls past is pointed out without costing a life', async ({ page }) => {
   await openMaster(page);
-  await page.getByRole('button', { name: /Play/ }).click();
-  await page.locator('.kcard').first().locator('.lv').nth(2).click();
+  await openKural(page, 1);
+  await page.locator('.kcard .lv').nth(2).click();
 
   // hold Valluvar clear of every falling word until the needed one gets past him
   await page.evaluate(() => {
@@ -79,7 +80,12 @@ test('every button is at least 44px and the game announces catches', async ({ pa
   await check();
   await page.getByRole('button', { name: /Play/ }).click();
   await check();
-  await page.locator('.kcard').first().locator('.lv').first().click();
+  await page.locator('.land-1').click();
+  await check();
+  await page.locator('.stop[aria-label^="Adhikaram 1:"]').click();
+  await check();
+  await page.locator('.stop[aria-label^="Kural 1"]').first().click();
+  await page.locator('.kcard .lv').first().click();
   await check();
   await autoPlay(page, ['அகர', 'முதல', 'எழுத்தெல்லாம்', 'ஆதி', 'பகவன்', 'முதற்றே', 'உலகு']);
   await expect(page.getByRole('status')).toContainText('Correct: அகர', { timeout: 60_000 });
@@ -121,8 +127,14 @@ test('a GLB model replaces the mascot when present', async ({ page }) => {
   await expect.poll(() => mascotType(page)).toContain('GltfMascot');
 });
 
-test('the procedural mascot stays when the model cannot be loaded', async ({ page }) => {
-  const asked = page.waitForResponse('**/models/valluvar.glb');
+test('the Valluvar picture is the mascot when there is no model', async ({ page }) => {
+  await openMaster(page);
+  await expect.poll(() => mascotType(page)).toContain('SpriteMascot');
+});
+
+test('the built-in mascot is used when neither can be loaded', async ({ page }) => {
+  const asked = page.waitForResponse('**/mascot/valluvar.webp');
+  await page.route('**/mascot/valluvar.webp', (r) => r.fulfill({ status: 404, body: 'not found' }));
   await page.route('**/models/valluvar.glb', (r) => r.fulfill({ status: 404, body: 'not found' }));
   await openMaster(page);
   await asked;
@@ -147,4 +159,26 @@ test('the About page states the privacy facts', async ({ page }) => {
   await expect(page.getByText('No ads.')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByRole('button', { name: /Play/ })).toBeVisible();
+});
+
+test('the journey goes Paal → Adhikaram → Kural and back, with love poetry hidden by default', async ({ page }) => {
+  await openMaster(page);
+  await page.getByRole('button', { name: /Play/ }).click();
+  await expect(page.locator('.land')).toHaveCount(2);
+  await page.getByRole('switch', { name: /love poetry/ }).click();
+  await expect(page.locator('.land')).toHaveCount(3);
+
+  await page.locator('.land-2').click();
+  await expect(page.locator('.stop')).toHaveCount(70);
+  await page.locator('.stop[aria-label^="Adhikaram 40:"]').click();
+  await expect(page.locator('.stop')).toHaveCount(10);
+  await expect(page.locator('.kcard .knum')).toHaveText('391');
+  await page.locator('.stop[aria-label^="Kural 392"]').click();
+  await expect(page.locator('.kcard .lv').first()).toBeDisabled();
+
+  const back = page.getByRole('button', { name: 'Back' });
+  await back.click();
+  await expect(page.locator('.stop')).toHaveCount(70);
+  await back.click();
+  await expect(page.locator('.land')).toHaveCount(3);
 });

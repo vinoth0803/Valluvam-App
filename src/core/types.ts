@@ -8,12 +8,12 @@ export interface Kural {
   chapterEn: string;
   /** Line 1 (4 words) and line 2 (3 words), split as the words will fall */
   lines: [string[], string[]];
-  /** Simple Tamil meaning for kids */
-  ta: string;
+  /** Simple Tamil meaning for kids (only where one has been written) */
+  ta?: string;
   /** Simple English meaning */
-  en: string;
+  en?: string;
   /** "In real life" takeaway */
-  life: string;
+  life?: string;
   /** Set to true once a Tamil teacher has checked text + meanings */
   verified: boolean;
 }

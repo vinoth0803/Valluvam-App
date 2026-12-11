@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { Mascot } from './mascot';
 import type { MascotBase } from './mascotBase';
+import { SpriteMascot } from './spriteMascot';
 import { Particles } from './particles';
-import { CARD_H, cardTexture, createCard, disposeCard, type Card } from './cards';
+import { CARD_H, cardTexture, createCard, disposeCard, trimCardCache, type Card } from './cards';
 import { sfx } from './audio';
 import { FpsProbe, renderProfile, type Quality, type Tier } from './quality';
 import { LEVELS, OUTSIDERS } from './levels';
@@ -83,7 +84,8 @@ export class GameEngine {
     window.addEventListener('keyup', this.onKey);
     this.layout();
     this.loop();
-    this.loadModel(`${import.meta.env.BASE_URL}models/valluvar.glb`);
+    this.mascot.root.visible = false; // until we know which mascot to show
+    this.loadMascot();
   }
 
   /* ---------------- quality ---------------- */
@@ -120,16 +122,24 @@ export class GameEngine {
     this.layout();
   }
 
-  /** swap in the rigged model if there is one; otherwise the procedural mascot stays */
-  private async loadModel(url: string) {
-    try {
-      const { GltfMascot } = await import('./gltfMascot');
-      const model = await GltfMascot.load(this.scene, url);
-      if (this.disposed) model.dispose();
-      else this.replaceMascot(model);
-    } catch {
-      /* no model yet, or it cannot be read */
+  /** best mascot available: rigged model, else the picture, else the built-in shapes */
+  private async loadMascot() {
+    const base = import.meta.env.BASE_URL;
+    const choices = [
+      async () => (await import('./gltfMascot')).GltfMascot.load(this.scene, `${base}models/valluvar.glb`),
+      () => SpriteMascot.load(this.scene, `${base}mascot/valluvar.webp`),
+    ];
+    for (const load of choices) {
+      try {
+        const mascot = await load();
+        if (this.disposed) mascot.dispose();
+        else this.replaceMascot(mascot);
+        return;
+      } catch {
+        /* not there, or it cannot be read: try the next */
+      }
     }
+    this.mascot.root.visible = true;
   }
 
   private replaceMascot(next: MascotBase) {
@@ -181,6 +191,7 @@ export class GameEngine {
   start(kural: Kural, levelId: LevelId) {
     this.clearTimers();
     this.clearCards();
+    trimCardCache();
     this.particles.clear();
     this.mascot.reset();
     this.words = [...kural.lines[0], ...kural.lines[1]];

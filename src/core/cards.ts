@@ -28,6 +28,13 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
+/** called between runs: drop cached word textures before they add up */
+export function trimCardCache(keep = 60) {
+  if (cache.size <= keep) return;
+  cache.forEach(({ tex }) => tex.dispose());
+  cache.clear();
+}
+
 /** Palm-leaf style word tile, drawn once per word and cached */
 export function cardTexture(text: string) {
   const hit = cache.get(text);

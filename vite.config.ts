@@ -33,7 +33,7 @@ export default defineConfig({
       },
       workbox: {
         // Everything (JS, Tamil fonts, icons) is precached → fully playable offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,glb,mp3}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,glb,mp3}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),

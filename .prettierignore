@@ -7,3 +7,4 @@ playwright-report
 coverage
 *.md
 index.html
+src/data/corpus.json

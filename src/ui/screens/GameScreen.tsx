@@ -3,10 +3,10 @@ import type { GameEngine } from '../../core/engine';
 import { COMBO_MIN, LEVELS, PEEK_MS, SCORE } from '../../core/levels';
 import { earnsDiamond, idleRun, starsFor } from '../../core/rules';
 import type { GameSnapshot, LevelId } from '../../core/types';
-import { KURALS, kuralWords } from '../../data/kurals';
+import { chapterOf, KURALS, kuralWords, LOVE_PAAL, paalOfChapter } from '../../data/kurals';
 import { haptic, onAppPause } from '../../platform/native';
 import { useBackHandler } from '../../platform/back';
-import { progress } from '../../store/progress';
+import { progress, useProgress } from '../../store/progress';
 import { Hud } from '../components/Hud';
 import { KuralPanel } from '../components/KuralPanel';
 import { Modal, Stars } from '../components/Modal';
@@ -32,6 +32,7 @@ function pickHidden(count: number, total: number) {
 
 export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
   const t = useStrings();
+  const { showLove } = useProgress().settings;
   const kural = KURALS[kuralIndex];
   const L = LEVELS[level];
   const total = kuralWords(kural).length;
@@ -145,7 +146,10 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
 
   const stars = result ? starsFor(result.mistakes) : 0;
   const perfect = result?.mistakes === 0;
-  const nextKural = kuralIndex + 1 < KURALS.length ? kuralIndex + 1 : null;
+  // do not walk a child into the love poetry unless it has been turned on
+  const next = KURALS[kuralIndex + 1];
+  const isLove = (id: number) => paalOfChapter(chapterOf(id)).number === LOVE_PAAL;
+  const nextKural = next && (showLove || !isLove(next.id) || isLove(kural.id)) ? kuralIndex + 1 : null;
 
   const playing = snap.status === 'play';
 
@@ -233,18 +237,24 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
             {kural.lines[1].join(' ')}
           </div>
           <ReadAloud kuralId={kural.id} text={kuralWords(kural).join(' ')} label={t.readAloud} />
-          <div className="mean">
-            <div className="t">{t.tamilMeaning}</div>
-            <div lang="ta">{kural.ta}</div>
-          </div>
-          <div className="mean">
-            <div className="t">{t.englishMeaning}</div>
-            <div lang="en">{kural.en}</div>
-          </div>
-          <div className="mean">
-            <div className="t">{t.realLife}</div>
-            <div lang="en">{kural.life}</div>
-          </div>
+          {kural.ta && (
+            <div className="mean">
+              <div className="t">{t.tamilMeaning}</div>
+              <div lang="ta">{kural.ta}</div>
+            </div>
+          )}
+          {kural.en && (
+            <div className="mean">
+              <div className="t">{t.englishMeaning}</div>
+              <div lang="en">{kural.en}</div>
+            </div>
+          )}
+          {kural.life && (
+            <div className="mean">
+              <div className="t">{t.realLife}</div>
+              <div lang="en">{kural.life}</div>
+            </div>
+          )}
           {level < 3 ? (
             <button onClick={() => onGo(kuralIndex, (level + 1) as LevelId)}>
               {t.level} {level + 1} · {t.levels[(level + 1) as LevelId]} ▶

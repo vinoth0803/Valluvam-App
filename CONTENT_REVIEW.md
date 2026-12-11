@@ -1,10 +1,22 @@
 # Content review — for the Tamil teacher
 
-All 8 Kurals in `src/data/kurals.json` are still `verified: false`. Moving them from TypeScript to JSON
+The 8 Kurals with meanings, in `src/data/kurals.json`, are still `verified: false`. Moving them from TypeScript to JSON
 copied them exactly (checked by comparison); **no Tamil text or meaning has been edited.**
 
 How to approve a Kural: check the checklist below, fix anything in `kurals.json`, then set `"verified": true`.
 The "Draft content · to be verified" note disappears for that Kural.
+
+## The full Thirukkural
+
+All 1,330 Kurals are now in `src/data/corpus.json`, copied from a public dataset. None are verified.
+
+- `CONTENT_DIFFERENCES.md` lists the 83 Kurals where the two sources spell something differently. Start there.
+- **Kural 42:** the source writes `துவ்வாதவர்க்கும்` as one word. It is split into `துவ்வா` `தவர்க்கும்` so that the
+  line has four tiles. Please confirm.
+- **Iyals:** the app shows 9 (4 + 3 + 2), with களவியல் = chapters 109–115. One source lists 13 and ends களவியல் at 116.
+- **Chapter names** come from that source, except chapters that already had one here.
+- Word splits follow the source's spacing. Where your original 8 entries are spelled differently (66 and 100), they
+  were left as you wrote them.
 
 ## Please check every Kural for
 

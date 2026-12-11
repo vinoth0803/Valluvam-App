@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Quality } from '../core/quality';
 import type { LevelId } from '../core/types';
-import { KURALS } from '../data/kurals';
+import { KURALS, KURALS_PER_CHAPTER, kuralIds, paalChapters, type Paal } from '../data/kurals';
 
 /**
  * Local progress + settings, saved on the device (localStorage).
@@ -14,6 +14,8 @@ export interface Settings {
   /** language of buttons and labels (Kural text and meanings are always shown) */
   lang: Lang;
   quality: Quality;
+  /** include காமத்துப்பால் (love poetry) */
+  showLove: boolean;
 }
 export interface Progress {
   /** stars[kuralId][level] = 1..3 (best) */
@@ -29,7 +31,7 @@ const empty: Progress = {
   stars: {},
   best: {},
   diamonds: {},
-  settings: { sound: true, haptics: true, lang: 'en', quality: 'auto' },
+  settings: { sound: true, haptics: true, lang: 'en', quality: 'auto', showLove: false },
 };
 
 function load(): Progress {
@@ -95,13 +97,39 @@ export const starsOf = (p: Progress, kuralId: number, level: LevelId) => p.stars
 export const totalStars = (p: Progress) =>
   Object.values(p.stars).reduce((sum, lv) => sum + Object.values(lv).reduce((a, b) => a + (b || 0), 0), 0);
 
-/** A Kural unlocks when the previous one has Level 1 cleared */
+/**
+ * Every Adhikaram is open; inside one, a Kural unlocks when the previous one has Level 1 cleared.
+ * A Kural already played stays open (saves from earlier versions had a different order).
+ */
 export function isKuralUnlocked(p: Progress, index: number) {
-  if (index === 0) return true;
-  return starsOf(p, KURALS[index - 1].id, 1) > 0;
+  const { id } = KURALS[index];
+  return (id - 1) % KURALS_PER_CHAPTER === 0 || starsOf(p, id - 1, 1) > 0 || starsOf(p, id, 1) > 0;
 }
 
 /** Level n unlocks when level n-1 of the same Kural is cleared */
 export function isLevelUnlocked(p: Progress, kuralId: number, level: LevelId) {
   return level === 1 || starsOf(p, kuralId, (level - 1) as LevelId) > 0;
+}
+
+/** Kurals of a chapter with Level 1 cleared, and the stars earned in it */
+export function chapterProgress(p: Progress, chapter: number) {
+  let cleared = 0;
+  let stars = 0;
+  for (const id of kuralIds(chapter)) {
+    if (starsOf(p, id, 1)) cleared++;
+    stars += starsOf(p, id, 1) + starsOf(p, id, 2) + starsOf(p, id, 3);
+  }
+  return { cleared, stars };
+}
+
+/** where the player is inside a chapter: the first Kural not yet cleared */
+export const currentKural = (p: Progress, chapter: number) =>
+  kuralIds(chapter).find((id) => !starsOf(p, id, 1)) ?? chapter * KURALS_PER_CHAPTER;
+
+/** where the player is in a Paal: a chapter under way, else the first one not started */
+export function currentChapter(p: Progress, paal: Paal) {
+  const list = paalChapters(paal).map((c) => ({ number: c.number, cleared: chapterProgress(p, c.number).cleared }));
+  const next =
+    list.find((c) => c.cleared > 0 && c.cleared < KURALS_PER_CHAPTER) ?? list.find((c) => c.cleared === 0) ?? list[0];
+  return next.number;
 }

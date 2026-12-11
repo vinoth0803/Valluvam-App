@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { sfx } from '../../core/audio';
-import { KURALS } from '../../data/kurals';
 import { onInstallAvailable, promptInstall } from '../../platform/pwa';
 import { useBackHandler } from '../../platform/back';
 import { progress, totalStars, useProgress } from '../../store/progress';
@@ -23,9 +22,7 @@ export function HomeScreen({ onPlay, onAbout }: { onPlay: () => void; onAbout: (
         </div>
         <h1>VALLUVAM</h1>
         <p className="lead">{t.lead}</p>
-        <div className="progress-chip">
-          ⭐ {stars} / {KURALS.length * 9}
-        </div>
+        <div className="progress-chip">⭐ {stars}</div>
         <button
           className="big"
           onClick={() => {

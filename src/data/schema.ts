@@ -40,3 +40,14 @@ export function parseKurals(data: unknown): Kural[] {
   if (problems.length) throw new Error(`kurals.json is invalid:\n- ${problems.join('\n- ')}`);
   return data as Kural[];
 }
+
+/** corpus.json: all 1330 Kurals as [line 1, line 2], words separated by single spaces */
+export function parseCorpus(data: unknown): Kural['lines'][] {
+  if (!Array.isArray(data) || data.length !== 1330) throw new Error('corpus.json: expected 1330 Kurals');
+  return data.map((entry: unknown, i) => {
+    const lines = Array.isArray(entry) ? entry.map((line) => String(line).split(' ')) : [];
+    const ok = lines.length === 2 && LINE_LENGTHS.every((n, li) => lines[li].length === n && lines[li].every(isText));
+    if (!ok) throw new Error(`corpus.json: Kural ${i + 1} must be 4 words then 3 words`);
+    return lines as Kural['lines'];
+  });
+}

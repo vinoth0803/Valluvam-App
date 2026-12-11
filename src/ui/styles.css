@@ -580,3 +580,74 @@ h2 {
     transform: scale(1);
   }
 }
+
+/* ---------- language / graphics pickers ---------- */
+.choice {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.choice button {
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 14px;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid #e9d39f;
+  box-shadow: none;
+}
+.choice button[aria-pressed='true'] {
+  background: #fff1cf;
+  border-color: var(--gold-dk);
+}
+
+/* ---------- peek, missed word, combo ---------- */
+.game .kural button {
+  pointer-events: auto;
+}
+.peek-btn {
+  margin: 4px 0 0;
+  padding: 4px 18px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.w.peek {
+  color: var(--ink);
+}
+.w.missed {
+  color: var(--ink);
+  background: #ffe08a;
+  animation: pulse 0.5s 3;
+}
+.combo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 45%;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 800;
+  color: #c25e00;
+  text-shadow: 0 2px 0 #fff;
+  animation: float-up 1.2s ease-out forwards;
+}
+@keyframes float-up {
+  20% {
+    transform: translateY(-8px) scale(1.15);
+  }
+  to {
+    transform: translateY(-48px);
+    opacity: 0;
+  }
+}
+.diamond {
+  font-weight: 800;
+  color: #1f6fb2;
+}

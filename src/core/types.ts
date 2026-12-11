@@ -32,6 +32,8 @@ export interface LevelConfig {
   outsiders: number;
   /** fraction of the Kural hidden on the panel (0 = all visible, 1 = recall from memory) */
   hide: number;
+  /** times per run the player may reveal the whole Kural */
+  peeks: number;
 }
 
 export type GameStatus = 'idle' | 'play' | 'paused' | 'done' | 'over';
@@ -42,6 +44,9 @@ export interface GameSnapshot {
   lives: number;
   score: number;
   mistakes: number;
+  /** correct catches in a row since the last wrong one */
+  combo: number;
+  peeksUsed: number;
 }
 
 export interface EngineCallbacks {
@@ -51,4 +56,6 @@ export interface EngineCallbacks {
   onComplete?(s: GameSnapshot): void;
   onGameOver?(s: GameSnapshot): void;
   onFirstMove?(): void;
+  /** the needed word fell past the mascot uncaught */
+  onMissed?(wordIndex: number): void;
 }

@@ -2,12 +2,20 @@
  * Pure game rules: no Three.js, no DOM, no timers.
  * The engine owns the scene and calls these to decide what happens.
  */
-import { MAX_LIVES, SCORE } from './levels';
-import type { GameSnapshot } from './types';
+import { COMBO_MIN, MAX_LIVES, SCORE } from './levels';
+import type { GameSnapshot, LevelConfig } from './types';
 
 export type CatchOutcome = 'correct' | 'complete' | 'wrong' | 'over' | 'ignored';
 
-export const idleRun = (): GameSnapshot => ({ status: 'idle', idx: 0, lives: MAX_LIVES, score: 0, mistakes: 0 });
+export const idleRun = (): GameSnapshot => ({
+  status: 'idle',
+  idx: 0,
+  lives: MAX_LIVES,
+  score: 0,
+  mistakes: 0,
+  combo: 0,
+  peeksUsed: 0,
+});
 export const newRun = (): GameSnapshot => ({ ...idleRun(), status: 'play' });
 
 /** The player caught `text`. Returns the next state; the input is not modified. */
@@ -22,17 +30,29 @@ export function catchWord(
     const lives = run.lives - 1;
     const over = lives <= 0;
     return {
-      run: { ...run, lives, mistakes: run.mistakes + 1, status: over ? 'over' : 'play' },
+      run: { ...run, lives, mistakes: run.mistakes + 1, combo: 0, status: over ? 'over' : 'play' },
       outcome: over ? 'over' : 'wrong',
     };
   }
 
   const idx = run.idx + 1;
-  let score = run.score + SCORE.word;
-  if (idx < words.length) return { run: { ...run, idx, score }, outcome: 'correct' };
+  const combo = run.combo + 1;
+  let score = run.score + SCORE.word + (combo >= COMBO_MIN ? SCORE.combo : 0);
+  if (idx < words.length) return { run: { ...run, idx, score, combo }, outcome: 'correct' };
 
   score += SCORE.complete + (run.mistakes === 0 ? SCORE.perfect : 0);
-  return { run: { ...run, idx, score, status: 'done' }, outcome: 'complete' };
+  return { run: { ...run, idx, score, combo, status: 'done' }, outcome: 'complete' };
+}
+
+/** Spend a peek, if the level still allows one. */
+export function takePeek(run: GameSnapshot, level: LevelConfig): GameSnapshot | null {
+  if (run.status !== 'play' || run.peeksUsed >= level.peeks) return null;
+  return { ...run, peeksUsed: run.peeksUsed + 1 };
+}
+
+/** 💎: a finished Master run with no mistakes and no peek */
+export function earnsDiamond(level: LevelConfig, run: GameSnapshot): boolean {
+  return level.id === 3 && run.status === 'done' && run.mistakes === 0 && run.peeksUsed === 0;
 }
 
 export function starsFor(mistakes: number): 1 | 2 | 3 {

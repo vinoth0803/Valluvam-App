@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { useStrings } from '../i18n';
 import { sfx } from '../../core/audio';
-import { LEVEL_IDS, LEVELS } from '../../core/levels';
+import { LEVEL_IDS } from '../../core/levels';
 import type { Kural, LevelId } from '../../core/types';
 import { groupByChapter, KURALS } from '../../data/kurals';
 import { useBackHandler } from '../../platform/back';
@@ -22,6 +23,7 @@ interface Props {
 
 export function MapScreen({ onBack, onPlay }: Props) {
   const p = useProgress();
+  const t = useStrings();
   useBackHandler(() => {
     onBack();
     return true;
@@ -45,10 +47,10 @@ export function MapScreen({ onBack, onPlay }: Props) {
   return (
     <div className="map">
       <header>
-        <button className="ghost icon" onClick={onBack} aria-label="Back">
+        <button className="ghost icon" onClick={onBack} aria-label={t.back}>
           ←
         </button>
-        <h2>குறள் பயணம்</h2>
+        <h2>{t.journey}</h2>
         <div className="pill">⭐ {totalStars(p)}</div>
       </header>
       <div className="map-list">
@@ -85,7 +87,7 @@ export function MapScreen({ onBack, onPlay }: Props) {
             </section>
           );
         })}
-        <div className="small center">Clear Level 1 of a Kural to unlock the next one.</div>
+        <div className="small center">{t.unlockHint}</div>
       </div>
     </div>
   );
@@ -97,13 +99,19 @@ function KuralCard({
   p,
   onPlay,
 }: { kural: Kural; index: number; p: Progress } & Pick<Props, 'onPlay'>) {
+  const t = useStrings();
   const open = isKuralUnlocked(p, index);
   return (
     <div className={`kcard ${open ? '' : 'locked'}`}>
       <div className="khead">
         <span className="knum">{k.id}</span>
         <div className="kline">{open ? k.lines[0].join(' ') : '• • • •'}</div>
-        {!open && <span className="lock">🔒</span>}
+        {!open && (
+          <span className="lock" role="img" aria-label={t.locked}>
+            🔒
+          </span>
+        )}
+        {p.diamonds[k.id] && <span className="lock">💎</span>}
       </div>
       <div className="klevels">
         {LEVEL_IDS.map((l) => {
@@ -120,16 +128,16 @@ function KuralCard({
                 onPlay(index, l);
               }}
             >
-              <b>{LEVELS[l].ta}</b>
+              <b>{t.levels[l]}</b>
               <span>
-                {l} · {LEVELS[l].name}
+                {t.level} {l}
               </span>
               <span className="lvstars">{lvOpen ? '★'.repeat(s) + '☆'.repeat(3 - s) : '🔒'}</span>
             </button>
           );
         })}
       </div>
-      {!k.verified && <div className="small center">Draft content · to be verified</div>}
+      {!k.verified && <div className="small center">{t.draft}</div>}
     </div>
   );
 }

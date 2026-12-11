@@ -4,10 +4,12 @@ import { KURALS } from '../../data/kurals';
 import { onInstallAvailable, promptInstall } from '../../platform/pwa';
 import { useBackHandler } from '../../platform/back';
 import { progress, totalStars, useProgress } from '../../store/progress';
-import { Toggle } from '../components/Modal';
+import { Choice, Toggle } from '../components/Modal';
+import { useStrings } from '../i18n';
 
 export function HomeScreen({ onPlay }: { onPlay: () => void }) {
   const p = useProgress();
+  const t = useStrings();
   const [canInstall, setCanInstall] = useState(false);
   useEffect(() => onInstallAvailable(setCanInstall), []);
   useBackHandler(() => false); // back on home = exit app
@@ -16,11 +18,11 @@ export function HomeScreen({ onPlay }: { onPlay: () => void }) {
   return (
     <div className="home">
       <div className="home-card">
-        <div className="tag">குறள் எவ்வழியோ, வாழ்வு அவ்வழி</div>
+        <div className="tag" lang="ta">
+          குறள் எவ்வழியோ, வாழ்வு அவ்வழி
+        </div>
         <h1>VALLUVAM</h1>
-        <p className="lead">
-          Catch the words <b>in the right order</b> to complete the Kural.
-        </p>
+        <p className="lead">{t.lead}</p>
         <div className="progress-chip">
           ⭐ {stars} / {KURALS.length * 9}
         </div>
@@ -32,18 +34,27 @@ export function HomeScreen({ onPlay }: { onPlay: () => void }) {
             onPlay();
           }}
         >
-          Play ▶
+          {t.play}
         </button>
         <div className="toggles">
-          <Toggle label="🔊 Sound" on={p.settings.sound} onChange={(v) => progress.setSetting('sound', v)} />
-          <Toggle label="📳 Vibrate" on={p.settings.haptics} onChange={(v) => progress.setSetting('haptics', v)} />
+          <Toggle label={t.sound} on={p.settings.sound} onChange={(v) => progress.setSetting('sound', v)} />
+          <Toggle label={t.vibrate} on={p.settings.haptics} onChange={(v) => progress.setSetting('haptics', v)} />
         </div>
+        <Choice
+          label={t.language}
+          value={p.settings.lang}
+          options={[
+            ['ta', 'தமிழ்'],
+            ['en', 'English'],
+          ]}
+          onChange={(v) => progress.setSetting('lang', v)}
+        />
         {canInstall && (
           <button className="ghost" onClick={() => promptInstall()}>
-            ⬇ Install app
+            {t.install}
           </button>
         )}
-        <div className="small">Drag anywhere to move Valluvar · A wrong word costs a 🍃</div>
+        <div className="small">{t.homeHint}</div>
       </div>
     </div>
   );

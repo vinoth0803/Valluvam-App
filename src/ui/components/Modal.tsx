@@ -28,3 +28,27 @@ export function Toggle({ label, on, onChange }: { label: string; on: boolean; on
     </button>
   );
 }
+
+/** A small "pick one" row, e.g. language or graphics quality */
+export function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="choice" role="group" aria-label={label}>
+      <span>{label}</span>
+      {options.map(([v, text]) => (
+        <button key={v} aria-pressed={v === value} onClick={() => onChange(v)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}

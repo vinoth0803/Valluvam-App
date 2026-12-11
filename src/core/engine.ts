@@ -4,7 +4,7 @@ import { Particles } from './particles';
 import { CARD_H, cardTexture, createCard, disposeCard, type Card } from './cards';
 import { sfx } from './audio';
 import { LEVELS, OUTSIDERS } from './levels';
-import { catchWord, idleRun, newRun, pickWord } from './rules';
+import { catchWord, idleRun, newRun, pickWord, takePeek } from './rules';
 import type { EngineCallbacks, GameSnapshot, Kural, LevelConfig, LevelId } from './types';
 
 /**
@@ -84,6 +84,15 @@ export class GameEngine {
 
   get state(): GameSnapshot {
     return { ...this.snap };
+  }
+
+  /** reveal-the-Kural help; false if this run has none left */
+  peek(): boolean {
+    const run = takePeek(this.snap, this.level);
+    if (!run) return false;
+    this.snap = run;
+    this.emit();
+    return true;
   }
 
   start(kural: Kural, levelId: LevelId) {
@@ -378,6 +387,7 @@ export class GameEngine {
         else if (c.state === 'fall' && bottom <= topY - 0.7) {
           c.state = 'missed';
           c.t = 0;
+          if (playing && c.text === this.words[this.snap.idx]) this.cb.onMissed?.(this.snap.idx);
         }
         if (c.state === 'missed') m.material.opacity = Math.max(0, 1 - c.t * 2.5);
       } else if (c.state === 'caught') {

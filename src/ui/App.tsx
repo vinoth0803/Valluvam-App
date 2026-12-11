@@ -22,6 +22,7 @@ export default function App() {
   useEffect(() => {
     setSoundEnabled(settings.sound);
     setHapticsEnabled(settings.haptics);
+    document.documentElement.lang = settings.lang;
   }, [settings]);
   useEffect(() => initBackButton(), []);
 

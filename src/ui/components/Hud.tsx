@@ -1,5 +1,6 @@
 import { MAX_LIVES } from '../../core/levels';
 import type { LevelConfig } from '../../core/types';
+import { useStrings } from '../i18n';
 
 export function Hud({
   lives,
@@ -12,9 +13,10 @@ export function Hud({
   level: LevelConfig;
   onPause: () => void;
 }) {
+  const t = useStrings();
   return (
     <div className="hud">
-      <div className="pill lives" aria-label={`${lives} lives`}>
+      <div className="pill lives" role="img" aria-label={t.lives(lives)}>
         {Array.from({ length: MAX_LIVES }, (_, i) => (
           <span key={i} className={i >= lives ? 'lost' : ''}>
             🍃
@@ -22,10 +24,10 @@ export function Hud({
         ))}
       </div>
       <div className="pill">
-        Lv {level.id} · {level.name}
+        {t.level} {level.id} · {t.levels[level.id]}
       </div>
       <div className="pill score">{score}</div>
-      <button className="pause" onClick={onPause} aria-label="Pause">
+      <button className="pause" onClick={onPause} aria-label={t.pause}>
         <i />
         <i />
       </button>

@@ -16,7 +16,7 @@ test('Home → Map → Kural 1 Level 1 → result → Level 2 unlocked', async (
 
   await autoPlay(page, KURAL_1);
   const modal = page.locator('.modal');
-  await expect(modal.getByText('குறள் நிறைவு!')).toBeVisible({ timeout: 120_000 });
+  await expect(modal.getByText('Kural complete!')).toBeVisible({ timeout: 120_000 });
 
   await modal.getByRole('button', { name: 'Map', exact: true }).click();
   await expect(page.locator('.kcard').first().locator('.lv').nth(1)).toBeEnabled();

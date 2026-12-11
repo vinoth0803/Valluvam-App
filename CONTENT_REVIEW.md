@@ -26,3 +26,9 @@ These are questions, not confirmed errors.
 ## Not yet available in Tamil
 
 The "real life" line exists only in English (`life` field), so it stays in English when the app language is Tamil.
+
+## Tamil interface text
+
+The Tamil button and label strings in `src/ui/i18n.ts` (shown when the language is set to தமிழ்) were written
+during development and have not been checked by a Tamil speaker. Please read them through, especially the game
+terms: `ஓலைகள்` (lives), `தொடர் வெற்றி` (combo), `ஒரு பார்வை` (peek), `சிறப்புப் பதக்கம்` (master badge).

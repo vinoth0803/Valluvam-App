@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KURALS, kuralWords } from '../data/kurals';
-import { MAX_LIVES, SCORE } from './levels';
-import { catchWord, idleRun, newRun, pickWord, starsFor } from './rules';
+import { LEVELS, MAX_LIVES, SCORE } from './levels';
+import { catchWord, earnsDiamond, idleRun, newRun, pickWord, starsFor, takePeek } from './rules';
 import type { GameSnapshot } from './types';
 
 const words = ['a', 'b', 'c'];
@@ -54,11 +54,46 @@ describe('catchWord', () => {
 
 describe('score', () => {
   it('adds the completion and perfect bonuses to a clean run', () => {
-    expect(play(words, words).run.score).toBe(3 * SCORE.word + SCORE.complete + SCORE.perfect);
+    // the 3rd catch in a row also earns one combo bonus
+    expect(play(words, words).run.score).toBe(3 * SCORE.word + SCORE.combo + SCORE.complete + SCORE.perfect);
   });
 
   it('drops the perfect bonus after a mistake', () => {
-    expect(play(words, ['x', ...words]).run.score).toBe(3 * SCORE.word + SCORE.complete);
+    expect(play(words, ['x', ...words]).run.score).toBe(3 * SCORE.word + SCORE.combo + SCORE.complete);
+  });
+});
+
+describe('combo', () => {
+  const long = ['a', 'b', 'c', 'd', 'e'];
+
+  it('adds a bonus from the third catch in a row', () => {
+    expect(play(long, ['a', 'b']).run.score).toBe(2 * SCORE.word);
+    expect(play(long, ['a', 'b', 'c', 'd']).run).toMatchObject({ combo: 4, score: 4 * SCORE.word + 2 * SCORE.combo });
+  });
+
+  it('resets on a wrong catch', () => {
+    const { run } = play(long, ['a', 'b', 'x', 'c']);
+    expect(run).toMatchObject({ combo: 1, score: 3 * SCORE.word });
+  });
+});
+
+describe('peek and 💎', () => {
+  const master = LEVELS[3];
+
+  it('allows one peek per Master run and none at other levels', () => {
+    const first = takePeek(newRun(), master)!;
+    expect(first.peeksUsed).toBe(1);
+    expect(takePeek(first, master)).toBeNull();
+    expect(takePeek(newRun(), LEVELS[2])).toBeNull();
+    expect(takePeek(idleRun(), master)).toBeNull();
+  });
+
+  it('awards 💎 only for a clean Master run without a peek', () => {
+    expect(earnsDiamond(master, play(words, words).run)).toBe(true);
+    expect(earnsDiamond(master, play(words, words, takePeek(newRun(), master)!).run)).toBe(false);
+    expect(earnsDiamond(master, play(words, ['x', ...words]).run)).toBe(false);
+    expect(earnsDiamond(LEVELS[2], play(words, words).run)).toBe(false);
+    expect(earnsDiamond(master, newRun())).toBe(false);
   });
 });
 

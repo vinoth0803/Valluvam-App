@@ -6,19 +6,24 @@ import { KURALS } from '../data/kurals';
  * Local progress + settings, saved on the device (localStorage).
  * Works the same in the browser, the installed PWA and the Android WebView.
  */
+export type Lang = 'en' | 'ta';
 export interface Settings {
   sound: boolean;
   haptics: boolean;
+  /** language of buttons and labels (Kural text and meanings are always shown) */
+  lang: Lang;
 }
 export interface Progress {
   /** stars[kuralId][level] = 1..3 (best) */
   stars: Record<number, Partial<Record<LevelId, number>>>;
   best: Record<number, number>;
+  /** Kurals with the 💎 badge */
+  diamonds: Record<number, boolean>;
   settings: Settings;
 }
 
 const KEY = 'valluvam:v1';
-const empty: Progress = { stars: {}, best: {}, settings: { sound: true, haptics: true } };
+const empty: Progress = { stars: {}, best: {}, diamonds: {}, settings: { sound: true, haptics: true, lang: 'en' } };
 
 function load(): Progress {
   try {
@@ -54,13 +59,14 @@ export const progress = {
     };
   },
 
-  record(kuralId: number, level: LevelId, stars: number, score: number) {
+  record(kuralId: number, level: LevelId, stars: number, score: number, diamond = false) {
     const k = { ...(state.stars[kuralId] || {}) };
     k[level] = Math.max(k[level] || 0, stars);
     set({
       ...state,
       stars: { ...state.stars, [kuralId]: k },
       best: { ...state.best, [kuralId]: Math.max(state.best[kuralId] || 0, score) },
+      diamonds: diamond ? { ...state.diamonds, [kuralId]: true } : state.diamonds,
     });
   },
   setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {

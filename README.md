@@ -187,8 +187,10 @@ see `THIRD_PARTY_NOTICES.md`). No commentary is included. `CONTENT_DIFFERENCES.m
 (see `CONTENT_REVIEW.md`) before a public release.
 
 ## Narration
-**Read aloud** appears on the result screen when `public/audio/kural-{id}.mp3` exists, or when the device has an
-installed Tamil voice. The Android WebView has no speech engine, so **the Android app shows the button only for
+Put recordings in `public/audio/kural-{id}.mp3` (`kural-1.mp3` … `kural-1330.mp3`). A recording plays by itself when
+the Kural is completed, unless Sound is off. **Read aloud** replays it; without a recording the button uses the
+device's Tamil voice, if one is installed. Use mono MP3 at 32–64 kbps. In the web version a recording is saved for
+offline use after it has been heard once; the Android app contains all of them. The Android WebView has no speech engine, so **the Android app shows the button only for
 Kurals that have an MP3**.
 
 ## Tuning difficulty

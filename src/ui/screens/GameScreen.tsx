@@ -32,7 +32,7 @@ function pickHidden(count: number, total: number) {
 
 export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
   const t = useStrings();
-  const { showLove } = useProgress().settings;
+  const { showLove, sound } = useProgress().settings;
   const kural = KURALS[kuralIndex];
   const L = LEVELS[level];
   const total = kuralWords(kural).length;
@@ -236,7 +236,7 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
             <br />
             {kural.lines[1].join(' ')}
           </div>
-          <ReadAloud kuralId={kural.id} text={kuralWords(kural).join(' ')} label={t.readAloud} />
+          <ReadAloud kuralId={kural.id} text={kuralWords(kural).join(' ')} label={t.readAloud} autoPlay={sound} />
           {kural.ta && (
             <div className="mean">
               <div className="t">{t.tamilMeaning}</div>

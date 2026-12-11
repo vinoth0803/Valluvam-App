@@ -182,3 +182,31 @@ test('the journey goes Paal → Adhikaram → Kural and back, with love poetry h
   await back.click();
   await expect(page.locator('.land')).toHaveCount(3);
 });
+
+for (const sound of [true, false]) {
+  test(`a recording ${sound ? 'plays by itself' : 'stays quiet with Sound off'} when the Kural is completed`, async ({
+    page,
+  }) => {
+    await page.route('**/audio/kural-1.mp3', (r) => r.fulfill({ body: 'test', contentType: 'audio/mpeg' }));
+    await page.addInitScript((sound) => {
+      const settings = { sound, haptics: false };
+      localStorage.setItem('valluvam:v1', JSON.stringify({ stars: {}, best: {}, settings }));
+      const w = window as unknown as { plays: number };
+      w.plays = 0;
+      HTMLMediaElement.prototype.play = async () => {
+        w.plays++;
+      };
+    }, sound);
+    await page.goto('/');
+    await openKural(page, 1);
+    await page.locator('.kcard .lv').first().click();
+    await autoPlay(page, ['அகர', 'முதல', 'எழுத்தெல்லாம்', 'ஆதி', 'பகவன்', 'முதற்றே', 'உலகு']);
+
+    const readAloud = page.getByRole('button', { name: /Read aloud/ });
+    await expect(readAloud).toBeVisible({ timeout: 120_000 });
+    const plays = () => page.evaluate(() => (window as unknown as { plays: number }).plays);
+    expect(await plays()).toBe(sound ? 1 : 0);
+    await readAloud.click();
+    expect(await plays()).toBe(sound ? 2 : 1);
+  });
+}

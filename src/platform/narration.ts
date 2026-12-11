@@ -3,6 +3,8 @@
  * otherwise the device's own Tamil voice through the Web Speech API.
  */
 export interface Narrator {
+  /** true for an MP3 shipped with the game, false for the device voice */
+  recorded: boolean;
   play(): void;
   stop(): void;
 }
@@ -21,6 +23,7 @@ async function recorded(kuralId: number): Promise<Narrator | null> {
     if (!res.ok || !res.headers.get('content-type')?.startsWith('audio')) return null;
     const audio = new Audio(URL.createObjectURL(await res.blob()));
     return {
+      recorded: true,
       play() {
         audio.currentTime = 0;
         audio.play().catch(() => {});
@@ -37,6 +40,7 @@ async function spoken(text: string): Promise<Narrator | null> {
   const voice = await tamilVoice();
   if (!voice) return null;
   return {
+    recorded: false,
     play() {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);

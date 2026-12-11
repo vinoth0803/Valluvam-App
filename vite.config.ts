@@ -33,8 +33,20 @@ export default defineConfig({
       },
       workbox: {
         // Everything (JS, Tamil fonts, icons) is precached → fully playable offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,glb,mp3}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,glb}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // 1330 narrations are too much to download up front: keep each one once it has been heard
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.endsWith('.mp3'),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'narration',
+              // never remember a "file not found" page as audio
+              cacheableResponse: { statuses: [200], headers: { 'content-type': 'audio/mpeg' } },
+            },
+          },
+        ],
       },
     }),
   ],

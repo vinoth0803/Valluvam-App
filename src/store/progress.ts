@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { Quality } from '../core/quality';
 import type { LevelId } from '../core/types';
 import { KURALS } from '../data/kurals';
 
@@ -12,6 +13,7 @@ export interface Settings {
   haptics: boolean;
   /** language of buttons and labels (Kural text and meanings are always shown) */
   lang: Lang;
+  quality: Quality;
 }
 export interface Progress {
   /** stars[kuralId][level] = 1..3 (best) */
@@ -23,7 +25,12 @@ export interface Progress {
 }
 
 const KEY = 'valluvam:v1';
-const empty: Progress = { stars: {}, best: {}, diamonds: {}, settings: { sound: true, haptics: true, lang: 'en' } };
+const empty: Progress = {
+  stars: {},
+  best: {},
+  diamonds: {},
+  settings: { sound: true, haptics: true, lang: 'en', quality: 'auto' },
+};
 
 function load(): Progress {
   try {

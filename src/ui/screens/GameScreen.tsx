@@ -45,32 +45,41 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
   const [missed, setMissed] = useState<{ index: number } | null>(null);
   const hiddenCount = Math.round(L.hide * total);
   const [hidden, setHidden] = useState(() => pickHidden(hiddenCount, total));
+  const [announcement, setAnnouncement] = useState('');
   const panel = useRef<HTMLDivElement>(null);
 
   // Wire engine → React
   useEffect(() => {
     engine.setCallbacks({
       onState: setSnap,
-      onCorrect: () => {
+      onCorrect: (index) => {
+        setAnnouncement(`${t.correct}: ${kuralWords(kural)[index]}`);
         haptic.light();
         setMissed(null);
       },
       onMissed: (index) => setMissed({ index }),
-      onWrong: () => haptic.error(),
+      onWrong: (lives) => {
+        haptic.error();
+        setAnnouncement(`${t.wrong}. ${t.lives(lives)}`);
+      },
       onFirstMove: () => setHint(false),
       onComplete: (s) => {
+        setAnnouncement(t.completeTitle);
         progress.record(kural.id, level, starsFor(s.mistakes), s.score, earnsDiamond(LEVELS[level], s));
         haptic.success();
         setResult(s);
         setOverlay('done');
       },
-      onGameOver: () => setOverlay('over'),
+      onGameOver: () => {
+        setAnnouncement(t.outTitle);
+        setOverlay('over');
+      },
     });
     return () => {
       engine.setCallbacks({});
       engine.toIdle();
     };
-  }, [engine, kural.id, level]);
+  }, [engine, kural, level, t]);
 
   // Start a run (and a fresh one every time `run` changes)
   useEffect(() => {
@@ -93,6 +102,7 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
   const restart = () => {
     setPeeking(false);
     setMissed(null);
+    setAnnouncement('');
     setOverlay(null);
     setResult(null);
     setHint(true);
@@ -141,28 +151,34 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
 
   return (
     <div className="game">
-      <Hud lives={snap.lives} score={snap.score} level={L} onPause={pause} />
-      <KuralPanel
-        ref={panel}
-        kural={kural}
-        idx={snap.idx}
-        hidden={hidden}
-        playing={playing}
-        peeking={peeking && !overlay}
-        missed={missed?.index ?? null}
-      >
-        {L.peeks > 0 && (
-          <button
-            className="ghost peek-btn"
-            disabled={!playing || snap.peeksUsed >= L.peeks}
-            onClick={() => {
-              if (engine.peek()) setPeeking(true);
-            }}
-          >
-            {t.peek}
-          </button>
-        )}
-      </KuralPanel>
+      <div className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </div>
+      {/* nothing behind a dialog can be focused */}
+      <div inert={overlay !== null}>
+        <Hud lives={snap.lives} score={snap.score} level={L} onPause={pause} />
+        <KuralPanel
+          ref={panel}
+          kural={kural}
+          idx={snap.idx}
+          hidden={hidden}
+          playing={playing}
+          peeking={peeking && !overlay}
+          missed={missed?.index ?? null}
+        >
+          {L.peeks > 0 && (
+            <button
+              className="ghost peek-btn"
+              disabled={!playing || snap.peeksUsed >= L.peeks}
+              onClick={() => {
+                if (engine.peek()) setPeeking(true);
+              }}
+            >
+              {t.peek}
+            </button>
+          )}
+        </KuralPanel>
+      </div>
       {playing && snap.combo >= COMBO_MIN && (
         <div className="combo" key={snap.combo}>
           {t.combo} ×{snap.combo}

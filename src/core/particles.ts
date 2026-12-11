@@ -9,11 +9,13 @@ interface Particle {
 
 export class Particles {
   private list: Particle[] = [];
+  /** share of each burst actually drawn */
+  density = 1;
   private geo = new THREE.OctahedronGeometry(0.07);
   constructor(private scene: THREE.Scene) {}
 
   burst(x: number, y: number, n: number, colors: number[], up = 4) {
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < Math.ceil(n * this.density); i++) {
       const m = new THREE.Mesh(
         this.geo,
         new THREE.MeshBasicMaterial({ color: colors[i % colors.length], transparent: true, toneMapped: false }),

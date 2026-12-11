@@ -445,7 +445,7 @@ h2 {
 
 .kural {
   position: absolute;
-  top: calc(50px + var(--safe-top));
+  top: calc(62px + var(--safe-top));
   left: 10px;
   right: 10px;
   background: rgba(255, 250, 240, 0.92);
@@ -650,4 +650,55 @@ button:disabled {
 .diamond {
   font-weight: 800;
   color: #1f6fb2;
+}
+
+/* ---------- accessibility ---------- */
+button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.hud .pause {
+  width: 44px;
+  height: 44px;
+}
+.peek-btn {
+  margin-top: 12px;
+}
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.card:focus {
+  outline: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* the home card can outgrow a small phone */
+.home .home-card {
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  /* the combo label still has to go away: fade it without moving */
+  .combo {
+    animation: fade-out 1.2s forwards !important;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
 }

@@ -3,6 +3,7 @@ import { Mascot } from './mascot';
 import { Particles } from './particles';
 import { CARD_H, cardTexture, createCard, disposeCard, type Card } from './cards';
 import { sfx } from './audio';
+import { FpsProbe, renderProfile, type Quality, type Tier } from './quality';
 import { LEVELS, OUTSIDERS } from './levels';
 import { catchWord, idleRun, newRun, pickWord, takePeek } from './rules';
 import type { EngineCallbacks, GameSnapshot, Kural, LevelConfig, LevelId } from './types';
@@ -13,7 +14,15 @@ import type { EngineCallbacks, GameSnapshot, Kural, LevelConfig, LevelId } from 
  * The React layer drives it with start()/pause()/resume()/toIdle() and listens via callbacks.
  */
 export class GameEngine {
-  private renderer: THREE.WebGLRenderer;
+  private renderer!: THREE.WebGLRenderer;
+  private canvas!: HTMLCanvasElement;
+  private antialias = true;
+  private quality: Quality;
+  private probe: FpsProbe | null = null;
+  /** what "auto" decided, once measured */
+  private measured: Tier | null = null;
+  private detail = 1;
+  private reducedMotion = false;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
   private mascot: Mascot;
@@ -42,14 +51,15 @@ export class GameEngine {
   private cb: EngineCallbacks = {};
 
   constructor(
-    private canvas: HTMLCanvasElement,
     private container: HTMLElement,
+    quality: Quality = 'auto',
   ) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.quality = quality;
+    const profile = renderProfile(quality === 'low' ? 'low' : 'high', window.devicePixelRatio);
+    this.createRenderer(profile.antialias);
+    this.renderer.setPixelRatio(profile.pixelRatio);
+    this.detail = profile.detail;
+    if (quality === 'auto') this.probe = new FpsProbe();
     this.camera.position.set(0, 0, 16);
 
     this.scene.add(new THREE.HemisphereLight(0xfff4e0, 0xc99a58, 1.4));
@@ -60,14 +70,71 @@ export class GameEngine {
     rim.position.set(-5, 3, -4);
     this.scene.add(rim);
 
-    this.mascot = new Mascot(this.scene);
+    this.mascot = new Mascot(this.scene, { detail: this.detail });
     this.particles = new Particles(this.scene);
 
     this.ro = new ResizeObserver(() => this.layout());
     this.ro.observe(container);
-    this.bindInput();
+    window.addEventListener('pointerup', this.onUp);
+    window.addEventListener('pointercancel', this.onUp);
+    window.addEventListener('keydown', this.onKey);
+    window.addEventListener('keyup', this.onKey);
     this.layout();
     this.loop();
+  }
+
+  /* ---------------- quality ---------------- */
+
+  /** (re)create the canvas and WebGL context: antialiasing can only be chosen at creation */
+  private createRenderer(antialias: boolean) {
+    if (this.renderer) {
+      this.renderer.dispose();
+      this.renderer.forceContextLoss();
+      this.canvas.remove(); // its input listeners go with it
+    }
+    const canvas = document.createElement('canvas');
+    this.container.appendChild(canvas);
+    canvas.addEventListener('pointerdown', this.onDown);
+    canvas.addEventListener('pointermove', this.onMove);
+    this.canvas = canvas;
+    this.antialias = antialias;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias, alpha: true });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+  }
+
+  private applyTier(tier: Tier) {
+    const profile = renderProfile(tier, window.devicePixelRatio);
+    if (profile.antialias !== this.antialias) this.createRenderer(profile.antialias);
+    this.renderer.setPixelRatio(profile.pixelRatio);
+    if (profile.detail !== this.detail) {
+      this.detail = profile.detail;
+      this.rebuildMascot();
+    }
+    this.canvas.dataset.quality = tier;
+    this.layout();
+  }
+
+  private rebuildMascot() {
+    const { x, tx } = this.mascot;
+    this.mascot.dispose();
+    this.mascot = new Mascot(this.scene, { detail: this.detail });
+    this.mascot.x = x;
+    this.mascot.tx = tx;
+  }
+
+  setQuality(quality: Quality) {
+    if (quality === this.quality) return;
+    this.quality = quality;
+    this.probe = quality === 'auto' && !this.measured ? new FpsProbe() : null;
+    this.applyTier(quality === 'auto' ? (this.measured ?? 'high') : quality);
+  }
+
+  /** no camera shake, fewer particles, no pop on caught words */
+  setReducedMotion(on: boolean) {
+    this.reducedMotion = on;
+    this.particles.density = on ? 0.2 : 1;
   }
 
   /* ---------------- public API ---------------- */
@@ -144,6 +211,8 @@ export class GameEngine {
     this.clearCards();
     this.particles.clear();
     this.renderer.dispose();
+    this.canvas.remove();
+    this.mascot.dispose();
     this.timer.dispose();
   }
 
@@ -183,17 +252,7 @@ export class GameEngine {
     this.keys[e.key] = e.type === 'keydown';
   };
 
-  private bindInput() {
-    this.canvas.addEventListener('pointerdown', this.onDown);
-    this.canvas.addEventListener('pointermove', this.onMove);
-    window.addEventListener('pointerup', this.onUp);
-    window.addEventListener('pointercancel', this.onUp);
-    window.addEventListener('keydown', this.onKey);
-    window.addEventListener('keyup', this.onKey);
-  }
   private unbindInput() {
-    this.canvas.removeEventListener('pointerdown', this.onDown);
-    this.canvas.removeEventListener('pointermove', this.onMove);
     window.removeEventListener('pointerup', this.onUp);
     window.removeEventListener('pointercancel', this.onUp);
     window.removeEventListener('keydown', this.onKey);
@@ -271,7 +330,7 @@ export class GameEngine {
     c.state = 'wrong';
     c.mesh.material.color.set(0xff8a8a);
     this.mascot.oops();
-    this.shake = 0.35;
+    this.shake = this.reducedMotion ? 0 : 0.35;
     sfx.bad();
     this.cb.onWrong?.(run.lives);
     this.emit();
@@ -323,6 +382,12 @@ export class GameEngine {
   private loop = (now?: number) => {
     this.raf = requestAnimationFrame(this.loop);
     this.timer.update(now);
+    const verdict = this.probe?.sample(this.timer.getDelta());
+    if (verdict) {
+      this.probe = null;
+      this.measured = verdict;
+      this.applyTier(verdict);
+    }
     const dt = Math.min(this.timer.getDelta(), 0.05),
       t = this.timer.getElapsed();
     const paused = this.snap.status === 'paused';
@@ -393,7 +458,7 @@ export class GameEngine {
       } else if (c.state === 'caught') {
         const p = Math.min(1, c.t / 0.35);
         c.y += dt * 3;
-        m.scale.setScalar(1 + p * 0.5);
+        if (!this.reducedMotion) m.scale.setScalar(1 + p * 0.5);
         m.material.opacity = 1 - p;
       } else if (c.state === 'wrong') {
         c.y -= dt * 4;

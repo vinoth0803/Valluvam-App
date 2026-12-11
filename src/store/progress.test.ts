@@ -53,6 +53,10 @@ describe('saved data from the first release', () => {
     vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(old), setItem: () => {} });
     vi.resetModules();
     const { progress: loaded } = await import('./progress');
-    expect(loaded.get()).toMatchObject({ ...old, diamonds: {}, settings: { ...old.settings, lang: 'en' } });
+    expect(loaded.get()).toMatchObject({
+      ...old,
+      diamonds: {},
+      settings: { ...old.settings, lang: 'en', quality: 'auto' },
+    });
   });
 });

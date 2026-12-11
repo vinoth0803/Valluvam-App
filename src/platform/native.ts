@@ -84,3 +84,12 @@ export function onAppPause(cb: () => void): () => void {
     p?.then((h) => h.remove());
   };
 }
+
+/** Follows the system "reduce motion" / "remove animations" setting (also honoured by the Android WebView) */
+export function onReducedMotion(cb: (reduced: boolean) => void): () => void {
+  const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const change = () => cb(query.matches);
+  change();
+  query.addEventListener('change', change);
+  return () => query.removeEventListener('change', change);
+}

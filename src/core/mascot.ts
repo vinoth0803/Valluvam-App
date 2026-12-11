@@ -9,7 +9,6 @@ const lerp = THREE.MathUtils.lerp;
 const clamp = THREE.MathUtils.clamp;
 
 const mat = (c: number, r = 0.65, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-const sph = (r: number, m: THREE.Material, ws = 24, hs = 16) => new THREE.Mesh(new THREE.SphereGeometry(r, ws, hs), m);
 function add<T extends THREE.Object3D>(parent: THREE.Object3D, o: T, x = 0, y = 0, z = 0): T {
   o.position.set(x, y, z);
   parent.add(o);
@@ -55,7 +54,13 @@ export class Mascot {
   /** height of the "catch line" above the feet, in world units */
   static readonly CATCH_HEIGHT = 2.05;
 
-  constructor(scene: THREE.Scene, scale = 0.8) {
+  private detail: number;
+
+  constructor(
+    private scene: THREE.Scene,
+    { scale = 0.8, detail = 1 }: { scale?: number; detail?: number } = {},
+  ) {
+    this.detail = detail;
     this.root.scale.setScalar(scale);
     this.root.add(this.body);
     scene.add(this.root);
@@ -70,6 +75,9 @@ export class Mascot {
 
   private build() {
     const body = this.body;
+    const segments = (n: number, min: number) => Math.max(min, Math.round(n * this.detail));
+    const sph = (r: number, m: THREE.Material, ws = 24, hs = 16) =>
+      new THREE.Mesh(new THREE.SphereGeometry(r, segments(ws, 8), segments(hs, 6)), m);
     const mSkin = mat(0xc68657, 0.55),
       mRobe = mat(0xf7f2e6, 0.8),
       mGold = mat(0xd9a227, 0.35, 0.6),
@@ -134,7 +142,10 @@ export class Mascot {
     add(head, sph(0.6, mHair), 0, 0.55, -0.14).scale.set(1.02, 1, 0.85);
     add(
       head,
-      new THREE.Mesh(new THREE.SphereGeometry(0.645, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), mHair),
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.645, segments(32, 8), segments(16, 6), 0, Math.PI * 2, 0, Math.PI * 0.42),
+        mHair,
+      ),
       0,
       0.55,
       -0.02,
@@ -176,6 +187,18 @@ export class Mascot {
     this.sweat = add(head, sph(0.07, mSweat), 0.58, 0.95, 0.3);
     this.sweat.scale.set(1, 1.5, 1);
     this.sweat.visible = false;
+  }
+
+  /** remove from the scene and free GPU memory */
+  dispose() {
+    for (const object of [this.root, this.shadow]) {
+      this.scene.remove(object);
+      object.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        o.geometry.dispose();
+        (o.material as THREE.Material).dispose();
+      });
+    }
   }
 
   setGround(baseY: number, xLimit: number) {

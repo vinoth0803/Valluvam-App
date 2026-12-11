@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { autoPlay } from './bot';
 
 /** Start with Kural 1 Levels 1 and 2 cleared, so Master is open. */
 async function openMaster(page: Page) {
@@ -63,4 +64,34 @@ test('a needed word that falls past is pointed out without costing a life', asyn
   });
 
   await expect(page.locator('.w.missed')).toHaveText('அகர', { timeout: 90_000 });
+});
+
+test('every button is at least 44px and the game announces catches', async ({ page }) => {
+  await openMaster(page);
+  const check = async () => {
+    for (const button of await page.locator('button:visible').all()) {
+      const box = (await button.boundingBox())!;
+      const name = (await button.getAttribute('aria-label')) ?? (await button.innerText());
+      expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(43.5);
+    }
+  };
+  await expect(page.getByRole('button', { name: /Play/ })).toBeVisible();
+  await check();
+  await page.getByRole('button', { name: /Play/ }).click();
+  await check();
+  await page.locator('.kcard').first().locator('.lv').first().click();
+  await check();
+  await autoPlay(page, ['அகர', 'முதல', 'எழுத்தெல்லாம்', 'ஆதி', 'பகவன்', 'முதற்றே', 'உலகு']);
+  await expect(page.getByRole('status')).toContainText('Correct: அகர', { timeout: 60_000 });
+});
+
+test('graphics quality can be chosen and survives a reload', async ({ page }) => {
+  await openMaster(page);
+  await page.getByRole('button', { name: 'Low', exact: true }).click();
+  await expect(page.locator('canvas')).toHaveAttribute('data-quality', 'low');
+  await page.getByRole('button', { name: 'High', exact: true }).click();
+  await expect(page.locator('canvas')).toHaveAttribute('data-quality', 'high');
+  await expect(page.locator('canvas')).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'High', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });

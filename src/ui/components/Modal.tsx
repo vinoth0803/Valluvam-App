@@ -1,9 +1,14 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 export function Modal({ children }: { children: ReactNode }) {
+  const card = useRef<HTMLDivElement>(null);
+  // move keyboard and screen-reader focus into the dialog
+  useEffect(() => card.current?.focus({ preventScroll: true }), []);
   return (
     <div className="modal">
-      <div className="card">{children}</div>
+      <div className="card" ref={card} role="dialog" aria-modal="true" tabIndex={-1}>
+        {children}
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { GameEngine } from '../core/engine';
 import type { LevelId } from '../core/types';
 import { setSoundEnabled } from '../core/audio';
-import { hideSplash, setHapticsEnabled } from '../platform/native';
+import { hideSplash, onReducedMotion, setHapticsEnabled } from '../platform/native';
 import { initBackButton } from '../platform/back';
 import { useProgress } from '../store/progress';
 import { Stage } from './components/Stage';
@@ -25,6 +25,8 @@ export default function App() {
     document.documentElement.lang = settings.lang;
   }, [settings]);
   useEffect(() => initBackButton(), []);
+  useEffect(() => engine?.setQuality(settings.quality), [engine, settings.quality]);
+  useEffect(() => (engine ? onReducedMotion((on) => engine.setReducedMotion(on)) : undefined), [engine]);
 
   // Tamil fonts must be ready before word tiles are drawn onto canvas textures
   useEffect(() => {

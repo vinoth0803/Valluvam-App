@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { GameEngine } from '../../core/engine';
+import { progress } from '../../store/progress';
 
-/** The painted backdrop + the WebGL canvas. Mounted once; the engine lives for the whole app. */
+/** The painted backdrop; hosts the engine's canvas. Mounted once; the engine lives for the whole app. */
 export function Stage({ onReady }: { onReady: (e: GameEngine | null) => void }) {
   const wrap = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const engine = new GameEngine(canvas.current!, wrap.current!);
+    const engine = new GameEngine(wrap.current!, progress.get().settings.quality);
     onReady(engine);
     if (import.meta.env.DEV) (window as unknown as { __engine: GameEngine }).__engine = engine; // for automated play-tests
     return () => {
@@ -30,7 +30,7 @@ export function Stage({ onReady }: { onReady: (e: GameEngine | null) => void }) 
         </g>
       </svg>
       <div className="ground" />
-      <canvas ref={canvas} />
+      {/* the engine appends its WebGL canvas here */}
     </div>
   );
 }

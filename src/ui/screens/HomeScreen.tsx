@@ -49,6 +49,16 @@ export function HomeScreen({ onPlay }: { onPlay: () => void }) {
           ]}
           onChange={(v) => progress.setSetting('lang', v)}
         />
+        <Choice
+          label={t.graphics}
+          value={p.settings.quality}
+          options={[
+            ['auto', t.auto],
+            ['low', t.low],
+            ['high', t.high],
+          ]}
+          onChange={(v) => progress.setSetting('quality', v)}
+        />
         {canInstall && (
           <button className="ghost" onClick={() => promptInstall()}>
             {t.install}

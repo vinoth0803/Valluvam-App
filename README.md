@@ -21,8 +21,8 @@ A Thirukkural learning game for kids and teens. Valluvar has to catch the fallin
 │ Layer 2 · REACT UI                           │  src/ui/  (App, screens, HUD, Kural panel, modals)
 │   Home → Kural map → Game → Result           │  src/store/progress.ts (stars + settings on device)
 ├──────────────────────────────────────────────┤
-│ Layer 1 · GAME CORE (no React)               │  src/core/  engine.ts · mascot.ts · cards.ts · particles.ts · audio.ts · levels.ts
-│   Three.js scene, mascot, rules, scoring     │  src/data/kurals.ts (content)
+│ Layer 1 · GAME CORE (no React)               │  src/core/  engine.ts · rules.ts · mascot.ts · cards.ts · quality.ts · levels.ts
+│   Three.js scene, mascot, rules, scoring     │  src/data/kurals.json (content)
 └──────────────────────────────────────────────┘
 ```
 
@@ -35,20 +35,52 @@ A Thirukkural learning game for kids and teens. Valluvar has to catch the fallin
 
 ## Run it
 
-Requires **Node 24+** (Capacitor 9 CLI) and, for Android, **Android Studio** (with SDK 35+).
+Requires **Node 24+** (Capacitor 9 CLI). Android builds also need **Android Studio** with the Android SDK.
 
 ```bash
 npm install
 npm run dev          # http://localhost:5173 (also on your phone via the LAN URL)
-npm run build        # → dist/  (static PWA, deploy anywhere)
-npm run preview      # test the production build + service worker
+npm run build        # type-check + build → dist/ (static PWA, deploy anywhere)
+npm run preview      # serve the production build, with the service worker
 ```
 
+### All scripts
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | development server |
+| `npm run build` | type-check and production build |
+| `npm run preview` | serve `dist/` |
+| `npm run lint` | ESLint and Prettier check |
+| `npm run format` | rewrite files with Prettier |
+| `npm test` | unit tests (Vitest) |
+| `npm run test:watch` | unit tests, re-run on change |
+| `npm run test:e2e` | browser tests (Playwright) |
+| `npm run test:all` | unit and browser tests |
+| `npm run android:sync` | build and copy into `android/` |
+| `npm run android:open` | open the Android project in Android Studio |
+| `npm run android:run` | build and run on a connected device |
+| `npm run android:release` | build the signed release bundle (see below) |
+| `npm run assets` | regenerate Android icons and splash screens |
+
+Browser tests use the **Google Chrome already installed** (set `PW_CHANNEL=msedge` for Edge), so there is no
+browser download. They start their own dev server on port 5174, because the smoke test steers the game through the
+development-only `window.__engine` hook. One full play-through takes a minute or two.
+
+TypeScript 7 does the type-check and build. `typescript-eslint` does not support it yet, so `package.json` also
+installs the TypeScript 6 API under the name `typescript` for the linter.
+
 ### Deploy as a PWA
-Upload `dist/` to any static host (Netlify, Vercel, Cloudflare Pages, Firebase Hosting, GitHub Pages). HTTPS is required for install + offline. Open it on Android Chrome and use **Install app** (on the home screen or in the browser menu).
+Upload `dist/` to any static host (Netlify, Vercel, Cloudflare Pages, Firebase Hosting, GitHub Pages). HTTPS is
+required for install and offline play. Open it on Android Chrome and use **Install app**.
+
+When you deploy a new version, players who already have it see **Update available → Reload** on the home or map
+screen. The first visit shows **Ready to play offline** once.
 
 ### Build the Android app
-The `android/` project is already generated (portrait-locked, icons and splash done).
+The `android/` project is already generated (portrait-locked, icons and splash done). It targets API 37
+(Google Play requires 36 or higher since 31 August 2026) and is declared as a **game**, which keeps the portrait
+lock working on tablets.
 
 ```bash
 npm run android:sync     # build web + copy into android/
@@ -56,16 +88,43 @@ npm run android:open     # opens Android Studio → Run ▶ on a device/emulator
 # or: npm run android:run  (straight to a connected device)
 ```
 
-To publish: in Android Studio, use **Build → Generate Signed App Bundle (AAB)**, then upload it to the Play Console.
-Before publishing, change `appId` in `capacitor.config.ts` if needed (currently `com.trivara.valluvam`).
+### Signed release build
 
-After every code change: `npm run android:sync`. Only native config changes need Android Studio.
+1. Create a keystore once, inside `android/`. Keep it and its passwords somewhere safe **outside the repository**
+   too: without it you cannot publish updates (unless you use Play App Signing and request an upload key reset).
+
+   ```bash
+   keytool -genkeypair -v -keystore android/valluvam-release.jks -alias valluvam -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+2. Copy `android/keystore.properties.example` to `android/keystore.properties` and fill in the passwords.
+   Both files are in `.gitignore`. Never commit them.
+3. Point the build at your SDK: set `ANDROID_HOME`, or let Android Studio create `android/local.properties`.
+4. Build:
+
+   ```bash
+   npm run android:release
+   # → android/app/build/outputs/bundle/release/app-release.aab
+   ```
+
+`versionName` and `versionCode` come from `package.json`: version `1.2.3` gives `versionCode` 10203. Keep minor and
+patch numbers below 100.
+
+### Release checklist
+
+- [ ] A Tamil teacher has checked `CONTENT_REVIEW.md`; approved Kurals are `verified: true`
+- [ ] Contact email added to `PRIVACY.md`, and the policy published at a public URL
+- [ ] `version` in `package.json` is higher than the last release
+- [ ] `appId` in `capacitor.config.ts` and `applicationId` in `android/app/build.gradle` are final (they cannot change after publishing)
+- [ ] Real art in `assets/` and `public/icons/`, then `npm run assets`
+- [ ] `npm run lint`, `npm run build` and `npm run test:all` pass
+- [ ] Release build tested on a low-end phone: touch dragging, back button, auto-pause, sound, vibration, graphics Auto
+- [ ] Offline test: install, switch to flight mode, open again
+- [ ] Play Console: data safety form (no data collected), content rating, target audience (children: Families policy applies)
 
 ### Icons and splash
-Placeholder art lives in `assets/` (generated by `scripts/make_icons.py`). Replace `assets/icon-only.png`, `icon-foreground.png` and `splash.png` with the real mascot art, then:
-```bash
-npm run assets       # regenerates all Android icon/splash sizes
-```
+Placeholder art lives in `assets/` (generated by `scripts/make_icons.py`). Replace `assets/icon-only.png`,
+`icon-foreground.png` and `splash.png` with the real mascot art, then run `npm run assets`.
 Also replace `public/icons/*.png` (PWA icons).
 
 ---
@@ -97,18 +156,36 @@ Animation clips (names are not case sensitive):
 A missing clip falls back to `idle`. The **Graphics: Low** setting does not simplify a GLB model.
 
 ## Adding Kurals
-Edit `src/data/kurals.ts`. Each entry has line 1 (4 words), line 2 (3 words), a Tamil meaning, an English meaning and a "real life" line. The map, unlocking and stars all update automatically.
+Edit `src/data/kurals.json`. Each entry has `id`, `chapter`, `chapterEn`, `lines` (4 words, then 3 words), `ta`,
+`en`, `life` and `verified`. The file is checked when the app loads and by `npm test`, with a message for each
+problem. Keep Kurals of the same Adhikaram together: file order is unlock order. The map, unlocking and stars
+update automatically.
 
-⚠️ All 8 included Kurals are marked `verified: false`. **Get a Tamil teacher to check the word splits and meanings** before a public release, then set `verified: true` (this removes the "Draft content" note).
+⚠️ All 8 included Kurals are marked `verified: false`. **Get a Tamil teacher to check the word splits and
+meanings** (see `CONTENT_REVIEW.md`) before a public release, then set `verified: true`.
+
+## Narration
+**Read aloud** appears on the result screen when `public/audio/kural-{id}.mp3` exists, or when the device has an
+installed Tamil voice. The Android WebView has no speech engine, so **the Android app shows the button only for
+Kurals that have an MP3**.
 
 ## Tuning difficulty
-`src/core/levels.ts`: fall speed, spawn interval, words on screen, distractor words and how much of the Kural is hidden (Level 1 shows all, Level 2 hides ~45%, Level 3 hides everything).
+`src/core/levels.ts`: fall speed, spawn interval, words on screen, distractor words, how much of the Kural is
+hidden (Level 1 shows all, Level 2 hides ~45%, Level 3 hides everything), peeks per run, scores and the combo
+threshold. The rules themselves are in `src/core/rules.ts` and have unit tests.
+
+## Graphics quality
+**Auto** measures the frame rate for about 3 seconds at start; under 45 fps it drops to Low (pixel ratio 1, no
+antialiasing, fewer mascot polygons). The system "reduce motion" setting removes camera shake and pop animations
+and thins out particles.
 
 ## Progress
-Stars are saved on the device (`localStorage`, key `valluvam:v1`). A Kural unlocks after Level 1 of the previous one is cleared. Level 2/3 unlock in order.
+Stars, 💎 badges and settings are saved on the device (`localStorage`, key `valluvam:v1`). New fields get
+defaults, so progress from earlier versions still loads. A Kural unlocks after Level 1 of the previous one is
+cleared. Levels 2 and 3 unlock in order. A 💎 is a Level 3 run with no mistakes and no peek.
 
 ## Next steps (suggested)
 - Commission the rigged Valluvar GLB (see "Mascot model")
-- Audio narration of each Kural (Tamil voice) on the result screen
+- Record Tamil narration for each Kural (see "Narration")
 - Supabase sync for leaderboards / club-wise competitions
 - More Adhikarams; chapter-based map sections

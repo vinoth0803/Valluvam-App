@@ -7,7 +7,7 @@ import { progress, totalStars, useProgress } from '../../store/progress';
 import { Choice, Toggle } from '../components/Modal';
 import { useStrings } from '../i18n';
 
-export function HomeScreen({ onPlay }: { onPlay: () => void }) {
+export function HomeScreen({ onPlay, onAbout }: { onPlay: () => void; onAbout: () => void }) {
   const p = useProgress();
   const t = useStrings();
   const [canInstall, setCanInstall] = useState(false);
@@ -64,6 +64,9 @@ export function HomeScreen({ onPlay }: { onPlay: () => void }) {
             {t.install}
           </button>
         )}
+        <button className="ghost" onClick={onAbout}>
+          {t.about}
+        </button>
         <div className="small">{t.homeHint}</div>
       </div>
     </div>

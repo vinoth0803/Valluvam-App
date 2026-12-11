@@ -702,3 +702,30 @@ button {
     opacity: 0;
   }
 }
+
+/* ---------- about, toasts ---------- */
+.mean ul {
+  padding-left: 20px;
+}
+.toast-area {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + var(--safe-bottom));
+  z-index: 15;
+}
+.toast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--night);
+  color: var(--cream);
+  font-weight: 800;
+}
+.toast button {
+  margin: 0;
+}

@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt', // the app shows an "Update available" toast
       injectRegister: null, // registered manually in src/platform/pwa.ts (web only)
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: {

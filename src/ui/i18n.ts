@@ -54,6 +54,15 @@ const en = {
   reload: 'Reload',
   later: 'Later',
   offlineReady: 'Ready to play offline',
+  aboutIntro:
+    'VALLUVAM is a Thirukkural learning game for school children and teens, made as a Rotaract community project.',
+  privacy: 'Privacy',
+  privacyPoints: [
+    'No accounts and no sign-in.',
+    'No ads.',
+    'No tracking or analytics.',
+    'Your stars and settings stay on this device.',
+  ],
 };
 
 const ta: typeof en = {
@@ -106,6 +115,15 @@ const ta: typeof en = {
   reload: 'புதுப்பி',
   later: 'பிறகு',
   offlineReady: 'இணையம் இல்லாமலும் விளையாடலாம்',
+  aboutIntro:
+    'VALLUVAM என்பது பள்ளிக் குழந்தைகளுக்கும் இளையோருக்குமான திருக்குறள் கற்றல் விளையாட்டு. இது ஒரு Rotaract சமூகத் திட்டம்.',
+  privacy: 'தனியுரிமை',
+  privacyPoints: [
+    'கணக்கு இல்லை, உள்நுழைவு இல்லை.',
+    'விளம்பரங்கள் இல்லை.',
+    'கண்காணிப்பு இல்லை, பயன்பாட்டுப் பகுப்பாய்வு இல்லை.',
+    'உங்கள் நட்சத்திரங்களும் அமைப்புகளும் இந்தச் சாதனத்திலேயே இருக்கும்.',
+  ],
 };
 
 export type Strings = typeof en;

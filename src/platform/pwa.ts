@@ -10,6 +10,36 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+export interface PwaStatus {
+  /** a new version is downloaded and waiting */
+  updateReady: boolean;
+  /** first install finished: everything is cached */
+  offlineReady: boolean;
+}
+
+let status: PwaStatus = { updateReady: false, offlineReady: false };
+const statusListeners = new Set<() => void>();
+function setStatus(next: Partial<PwaStatus>) {
+  status = { ...status, ...next };
+  statusListeners.forEach((l) => l());
+}
+let updateSW: ((reloadPage?: boolean) => Promise<void>) | null = null;
+
+export const pwaStatus = {
+  get: () => status,
+  subscribe(cb: () => void) {
+    statusListeners.add(cb);
+    return () => {
+      statusListeners.delete(cb);
+    };
+  },
+  dismissUpdate: () => setStatus({ updateReady: false }),
+  dismissOffline: () => setStatus({ offlineReady: false }),
+};
+
+/** activate the waiting service worker and reload */
+export const applyUpdate = () => updateSW?.(true);
+
 let deferred: BeforeInstallPromptEvent | null = null;
 const listeners = new Set<(can: boolean) => void>();
 const notify = () => listeners.forEach((l) => l(!!deferred));
@@ -27,7 +57,11 @@ export async function initPWA() {
   });
   try {
     const { registerSW } = await import('virtual:pwa-register');
-    registerSW({ immediate: true });
+    updateSW = registerSW({
+      immediate: true,
+      onNeedRefresh: () => setStatus({ updateReady: true }),
+      onOfflineReady: () => setStatus({ offlineReady: true }),
+    });
   } catch {
     /* SW not allowed here (e.g. sandboxed preview) — game still works */
   }

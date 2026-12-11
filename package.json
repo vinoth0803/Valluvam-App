@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host",
     "android:sync": "npm run build && npx cap sync android",
+    "android:release": "node scripts/release-android.mjs",
     "android:open": "npx cap open android",
     "android:run": "npm run build && npx cap run android",
     "assets": "npx @capacitor/assets generate --iconBackgroundColor '#2a1a0c' --splashBackgroundColor '#2a1a0c'",

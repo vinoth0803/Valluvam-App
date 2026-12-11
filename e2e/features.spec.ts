@@ -140,3 +140,11 @@ test('reduced motion thins out particles and stops pop animations', async ({ pag
   expect(density).toBeLessThan(1);
   await expect(page.locator('.home-card')).toHaveCSS('animation-name', 'none');
 });
+
+test('the About page states the privacy facts', async ({ page }) => {
+  await openMaster(page);
+  await page.getByRole('button', { name: 'About' }).click();
+  await expect(page.getByText('No ads.')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('button', { name: /Play/ })).toBeVisible();
+});

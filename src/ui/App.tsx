@@ -5,12 +5,15 @@ import { setSoundEnabled } from '../core/audio';
 import { hideSplash, onReducedMotion, setHapticsEnabled } from '../platform/native';
 import { initBackButton } from '../platform/back';
 import { useProgress } from '../store/progress';
+import { PwaToast } from './components/PwaToast';
 import { Stage } from './components/Stage';
+import { AboutScreen } from './screens/AboutScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { MapScreen } from './screens/MapScreen';
 import { GameScreen } from './screens/GameScreen';
 
-export type Route = { name: 'home' } | { name: 'map' } | { name: 'game'; kuralIndex: number; level: LevelId };
+export type Route =
+  { name: 'home' } | { name: 'map' } | { name: 'about' } | { name: 'game'; kuralIndex: number; level: LevelId };
 
 /** Layer 2 — React UI. Screens + HUD on top of the always-running 3D stage. */
 export default function App() {
@@ -48,7 +51,9 @@ export default function App() {
       {!ready || !engine ? (
         <div className="loading">VALLUVAM</div>
       ) : route.name === 'home' ? (
-        <HomeScreen onPlay={() => setRoute({ name: 'map' })} />
+        <HomeScreen onPlay={() => setRoute({ name: 'map' })} onAbout={() => setRoute({ name: 'about' })} />
+      ) : route.name === 'about' ? (
+        <AboutScreen onBack={() => setRoute({ name: 'home' })} />
       ) : route.name === 'map' ? (
         <MapScreen
           onBack={() => setRoute({ name: 'home' })}
@@ -64,6 +69,8 @@ export default function App() {
           onGo={(kuralIndex, level) => setRoute({ name: 'game', kuralIndex, level })}
         />
       )}
+      {/* never over a game in progress: reloading would lose the run */}
+      {route.name !== 'game' && <PwaToast />}
     </div>
   );
 }

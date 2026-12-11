@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">VALLUVAM</string>
+    <string name="title_activity_main">VALLUVAM</string>
+    <string name="package_name">com.trivara.valluvam</string>
+    <string name="custom_url_scheme">com.trivara.valluvam</string>
+</resources>

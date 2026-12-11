@@ -13,7 +13,9 @@ export function initBackButton() {
 
 export function useBackHandler(fn: () => boolean) {
   const ref = useRef(fn);
-  ref.current = fn;
+  useEffect(() => {
+    ref.current = fn;
+  });
   useEffect(() => {
     const h = () => ref.current();
     stack.push(h);

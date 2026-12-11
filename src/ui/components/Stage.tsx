@@ -14,8 +14,7 @@ export function Stage({ onReady }: { onReady: (e: GameEngine | null) => void }) 
       engine.dispose();
       onReady(null);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [onReady]);
 
   return (
     <div className="stage" ref={wrap}>

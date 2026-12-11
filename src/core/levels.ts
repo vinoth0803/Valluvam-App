@@ -13,7 +13,3 @@ export const MAX_LIVES = 3;
 export const OUTSIDERS = ['நிலம்', 'அறிவு', 'கல்வி', 'அன்பு', 'உயிர்', 'மழை', 'நட்பு', 'வானம்'];
 
 export const SCORE = { word: 100, complete: 250, perfect: 100 };
-
-export function starsFor(mistakes: number): 1 | 2 | 3 {
-  return mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
-}

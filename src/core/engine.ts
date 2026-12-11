@@ -3,7 +3,8 @@ import { Mascot } from './mascot';
 import { Particles } from './particles';
 import { CARD_H, cardTexture, createCard, disposeCard, type Card } from './cards';
 import { sfx } from './audio';
-import { LEVELS, MAX_LIVES, OUTSIDERS, SCORE } from './levels';
+import { LEVELS, OUTSIDERS } from './levels';
+import { catchWord, idleRun, newRun, pickWord } from './rules';
 import type { EngineCallbacks, GameSnapshot, Kural, LevelConfig, LevelId } from './types';
 
 /**
@@ -27,14 +28,10 @@ export class GameEngine {
   private spawnY = 0;
   private spawnTopPx = 150;
 
-  private kural: Kural | null = null;
-  get currentKural() {
-    return this.kural;
-  }
   private words: string[] = [];
   private outsiders: string[] = [];
   private level: LevelConfig = LEVELS[1];
-  private snap: GameSnapshot = { status: 'idle', idx: 0, lives: MAX_LIVES, score: 0, mistakes: 0 };
+  private snap: GameSnapshot = idleRun();
   private spawnT = 0;
   private sinceNeed = 0;
   private shake = 0;
@@ -94,11 +91,10 @@ export class GameEngine {
     this.clearCards();
     this.particles.clear();
     this.mascot.reset();
-    this.kural = kural;
     this.words = [...kural.lines[0], ...kural.lines[1]];
     this.outsiders = OUTSIDERS.filter((w) => !this.words.includes(w));
     this.level = LEVELS[levelId];
-    this.snap = { status: 'play', idx: 0, lives: MAX_LIVES, score: 0, mistakes: 0 };
+    this.snap = newRun();
     this.spawnT = 0.7;
     this.sinceNeed = 0;
     this.moved = false;
@@ -127,8 +123,7 @@ export class GameEngine {
         c.t = 0;
       }
     });
-    this.snap = { status: 'idle', idx: 0, lives: MAX_LIVES, score: 0, mistakes: 0 };
-    this.kural = null;
+    this.snap = idleRun();
     this.emit();
   }
 
@@ -231,64 +226,56 @@ export class GameEngine {
     const L = this.level;
     const active = this.cards.filter((c) => c.state === 'fall');
     if (active.length >= L.maxActive) return;
-    const need = this.words[this.snap.idx];
-    const onScreen = new Set(active.map((c) => c.text));
-    let text: string;
-    if (!onScreen.has(need) && (active.length === 0 || Math.random() < 0.55 || this.sinceNeed > 2.2)) text = need;
-    else {
-      const pool = this.words
-        .filter((w) => w !== need)
-        .concat(this.outsiders.slice(0, L.outsiders))
-        .filter((w) => !onScreen.has(w));
-      if (!pool.length) return;
-      text = pool[Math.floor(Math.random() * pool.length)];
-    }
+    const text = pickWord({
+      words: this.words,
+      idx: this.snap.idx,
+      outsiders: this.outsiders.slice(0, L.outsiders),
+      onScreen: new Set(active.map((c) => c.text)),
+      sinceNeed: this.sinceNeed,
+    });
+    if (text === null) return;
     const maxW = this.W * 0.58;
     const x = this.pickX(Math.min(CARD_H * cardTexture(text).aspect, maxW));
     if (x === null) return;
     this.cards.push(createCard(this.scene, text, x, this.spawnY, maxW));
-    if (text === need) this.sinceNeed = 0;
+    if (text === this.words[this.snap.idx]) this.sinceNeed = 0;
   }
 
   private catchCard(c: Card) {
-    const s = this.snap;
-    if (c.text === this.words[s.idx]) {
+    const wordIndex = this.snap.idx;
+    const { run, outcome } = catchWord(this.snap, this.words, c.text);
+    if (outcome === 'ignored') return;
+    this.snap = run;
+    c.t = 0;
+
+    if (outcome === 'correct' || outcome === 'complete') {
       c.state = 'caught';
-      c.t = 0;
-      const i = s.idx;
-      s.idx++;
-      s.score += SCORE.word;
       this.mascot.happy();
       sfx.good();
       this.particles.burst(this.mascot.x, this.mascot.catchY + 0.3, 14, [0xffd34d, 0xffb020, 0xffffff], 2);
-      this.cb.onCorrect?.(i);
-      if (s.idx === this.words.length) this.complete();
+      this.cb.onCorrect?.(wordIndex);
+      if (outcome === 'complete') this.finish();
       else this.emit();
-    } else {
-      c.state = 'wrong';
-      c.t = 0;
-      c.mesh.material.color.set(0xff8a8a);
-      s.lives--;
-      s.mistakes++;
-      this.mascot.oops();
-      this.shake = 0.35;
-      sfx.bad();
-      this.cb.onWrong?.(s.lives);
-      if (s.lives <= 0) {
-        s.status = 'over';
-        this.emit();
-        this.later(() => {
-          sfx.over();
-          this.cb.onGameOver?.({ ...this.snap });
-        }, 900);
-      } else this.emit();
+      return;
+    }
+
+    c.state = 'wrong';
+    c.mesh.material.color.set(0xff8a8a);
+    this.mascot.oops();
+    this.shake = 0.35;
+    sfx.bad();
+    this.cb.onWrong?.(run.lives);
+    this.emit();
+    if (outcome === 'over') {
+      this.later(() => {
+        sfx.over();
+        this.cb.onGameOver?.({ ...this.snap });
+      }, 900);
     }
   }
 
-  private complete() {
-    const s = this.snap;
-    s.status = 'done';
-    s.score += SCORE.complete + (s.mistakes === 0 ? SCORE.perfect : 0);
+  /** the Kural is complete: clear the sky and celebrate */
+  private finish() {
     this.cards.forEach((c) => {
       if (c.state === 'fall') {
         c.state = 'fade';

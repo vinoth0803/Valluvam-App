@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GameEngine } from '../../core/engine';
-import { LEVELS, MAX_LIVES, SCORE, starsFor } from '../../core/levels';
+import { LEVELS, SCORE } from '../../core/levels';
+import { idleRun, starsFor } from '../../core/rules';
 import type { GameSnapshot, LevelId } from '../../core/types';
 import { KURALS } from '../../data/kurals';
 import { haptic, onAppPause } from '../../platform/native';
@@ -31,11 +32,12 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
   const total = kural.lines[0].length + kural.lines[1].length;
 
   const [run, setRun] = useState(0);
-  const [snap, setSnap] = useState<GameSnapshot>({ status: 'idle', idx: 0, lives: MAX_LIVES, score: 0, mistakes: 0 });
+  const [snap, setSnap] = useState<GameSnapshot>(idleRun);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [result, setResult] = useState<GameSnapshot | null>(null);
   const [hint, setHint] = useState(true);
-  const hidden = useMemo(() => pickHidden(Math.round(L.hide * total), total), [L.hide, total, run]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hiddenCount = Math.round(L.hide * total);
+  const [hidden, setHidden] = useState(() => pickHidden(hiddenCount, total));
   const panel = useRef<HTMLDivElement>(null);
 
   // Wire engine → React
@@ -59,13 +61,18 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
     };
   }, [engine, kural.id, level]);
 
-  // (Re)start a run
+  // Start a run (and a fresh one every time `run` changes)
   useEffect(() => {
+    engine.start(kural, level);
+  }, [engine, kural, level, run]);
+
+  const restart = () => {
     setOverlay(null);
     setResult(null);
     setHint(true);
-    engine.start(kural, level);
-  }, [engine, kural, level, run]);
+    setHidden(pickHidden(hiddenCount, total));
+    setRun((r) => r + 1);
+  };
 
   // Tell the engine where words should start falling (just under the Kural panel)
   useLayoutEffect(() => {
@@ -78,19 +85,19 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
     return () => ro.disconnect();
   }, [engine]);
 
-  const pause = () => {
+  const pause = useCallback(() => {
     if (engine.state.status === 'play') {
       engine.pause();
       setOverlay('pause');
     }
-  };
+  }, [engine]);
   const resume = () => {
     engine.resume();
     setOverlay(null);
   };
 
   // Auto-pause when the app goes to background / tab hidden
-  useEffect(() => onAppPause(pause), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onAppPause(pause), [pause]);
 
   // Android back: close pause → pause game → leave
   useBackHandler(() => {
@@ -120,7 +127,7 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
           </p>
           <button onClick={resume}>Resume ▶</button>
           <div>
-            <button className="ghost" onClick={() => setRun((r) => r + 1)}>
+            <button className="ghost" onClick={restart}>
               Restart
             </button>
             <button className="ghost" onClick={onExit}>
@@ -135,7 +142,7 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
           <div className="emoji">😵‍💫</div>
           <h2>Out of palm leaves!</h2>
           <p className="body">Look at the Kural on top and try again. Order matters!</p>
-          <button onClick={() => setRun((r) => r + 1)}>Try again</button>
+          <button onClick={restart}>Try again</button>
           <button className="ghost" onClick={onExit}>
             Map
           </button>
@@ -178,7 +185,7 @@ export function GameScreen({ engine, kuralIndex, level, onExit, onGo }: Props) {
             </p>
           )}
           <div>
-            <button className="ghost" onClick={() => setRun((r) => r + 1)}>
+            <button className="ghost" onClick={restart}>
               Replay
             </button>
             <button className="ghost" onClick={onExit}>

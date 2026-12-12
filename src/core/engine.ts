@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Mascot } from './mascot';
 import type { MascotBase } from './mascotBase';
+import { PuppetMascot } from './puppetMascot';
 import { SpriteMascot } from './spriteMascot';
 import { Particles } from './particles';
 import { CARD_H, cardTexture, createCard, disposeCard, trimCardCache, type Card } from './cards';
@@ -122,11 +123,12 @@ export class GameEngine {
     this.layout();
   }
 
-  /** best mascot available: rigged model, else the picture, else the built-in shapes */
+  /** best mascot available: rigged model, else the picture in parts, else the whole picture, else the built-in shapes */
   private async loadMascot() {
     const base = import.meta.env.BASE_URL;
     const choices = [
       async () => (await import('./gltfMascot')).GltfMascot.load(this.scene, `${base}models/valluvar.glb`),
+      () => PuppetMascot.load(this.scene, base),
       () => SpriteMascot.load(this.scene, `${base}mascot/valluvar.webp`),
     ];
     for (const load of choices) {

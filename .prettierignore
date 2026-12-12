@@ -8,3 +8,4 @@ coverage
 *.md
 index.html
 src/data/corpus.json
+public/mascot/puppet/puppet.json

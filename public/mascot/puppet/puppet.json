@@ -1,0 +1,1 @@
+{"size": [409, 768], "layers": [{"name": "body", "file": "body.webp", "box": [8, 218, 401, 550], "pivot": [204.5, 768]}, {"name": "arm", "file": "arm.webp", "box": [0, 239, 157, 100], "pivot": [130.6, 274.6]}, {"name": "head", "file": "head.webp", "box": [91, 0, 209, 287], "pivot": [219.9, 241.1]}]}

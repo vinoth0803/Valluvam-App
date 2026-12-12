@@ -134,11 +134,14 @@ Also replace `public/icons/*.png` (PWA icons).
 The game uses the first of these that loads:
 
 1. `public/models/valluvar.glb`, a rigged 3D model (see below);
-2. `public/mascot/valluvar.webp`, the Valluvar picture, animated in code;
-3. a built-in Valluvar made of simple shapes.
+2. `public/mascot/puppet/`, the Valluvar picture cut into body, arm and head that move on their own
+   (the head follows the falling word, the open hand waves when you score);
+3. `public/mascot/valluvar.webp`, the whole picture, animated in code;
+4. a built-in Valluvar made of simple shapes.
 
 To change the picture, replace `assets/mascot-source/valluvar.png` (full body, transparent background) and run
-`python scripts/make_mascot.py` (needs Pillow).
+`python scripts/make_mascot.py` (needs Pillow, numpy and opencv-python). It also redoes the cuts; if a new picture
+is posed differently, adjust the cut lines at the top of the script and check the result by looking at the parts turned.
 
 ### 3D model (optional)
 

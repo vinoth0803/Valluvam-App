@@ -127,7 +127,13 @@ test('a GLB model replaces the mascot when present', async ({ page }) => {
   await expect.poll(() => mascotType(page)).toContain('GltfMascot');
 });
 
-test('the Valluvar picture is the mascot when there is no model', async ({ page }) => {
+test('the Valluvar picture, cut into moving parts, is the mascot when there is no model', async ({ page }) => {
+  await openMaster(page);
+  await expect.poll(() => mascotType(page)).toContain('PuppetMascot');
+});
+
+test('the whole Valluvar picture is used if the parts cannot be loaded', async ({ page }) => {
+  await page.route('**/mascot/puppet/puppet.json', (r) => r.fulfill({ status: 404, body: 'not found' }));
   await openMaster(page);
   await expect.poll(() => mascotType(page)).toContain('SpriteMascot');
 });
@@ -135,6 +141,7 @@ test('the Valluvar picture is the mascot when there is no model', async ({ page 
 test('the built-in mascot is used when neither can be loaded', async ({ page }) => {
   const asked = page.waitForResponse('**/mascot/valluvar.webp');
   await page.route('**/mascot/valluvar.webp', (r) => r.fulfill({ status: 404, body: 'not found' }));
+  await page.route('**/mascot/puppet/puppet.json', (r) => r.fulfill({ status: 404, body: 'not found' }));
   await page.route('**/models/valluvar.glb', (r) => r.fulfill({ status: 404, body: 'not found' }));
   await openMaster(page);
   await asked;
